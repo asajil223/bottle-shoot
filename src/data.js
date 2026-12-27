@@ -129,6 +129,21 @@ export const BOOSTERS = Object.freeze({
 
 export const REVIVE_COST = 45;
 
+// AdMob-ready Rewarded Ad & Coin Shop configuration
+// Real native AdMob SDK runs 30-40s ads; web build uses a short preview timer.
+export const AD_REWARD_CONFIG = Object.freeze({
+  rewardCoins: 150,
+  dailyLimit: 5,
+  cooldownSeconds: 45,
+  previewDurationSeconds: 5,
+});
+
+export const COIN_PACKS = Object.freeze([
+  { id: 'pack_small', name: 'Starter Pouch', coins: 500, tier: 1, badge: 'SOON' },
+  { id: 'pack_med', name: 'Sharpshooter Crate', coins: 1500, tier: 2, badge: 'POPULAR' },
+  { id: 'pack_mega', name: 'Golden Vault', coins: 5000, tier: 3, badge: 'BEST VALUE' },
+]);
+
 export const PLAYER_RANKS = Object.freeze([
   { minLevel: 1, title: 'Rookie' },
   { minLevel: 3, title: 'Sharpshooter' },

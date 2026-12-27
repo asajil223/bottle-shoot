@@ -29,6 +29,9 @@ export function createDefaultSave() {
     missionProgress: { bottles: 0, bestStage: 0, bestStreak: 0, bossKills: 0 },
     claimedMissions: [],
     achievements: [],
+    adRewardDate: '',
+    adsWatchedToday: 0,
+    lastAdWatchedAt: 0,
   };
 }
 
@@ -91,6 +94,9 @@ export function loadSave(storage = typeof localStorage !== 'undefined' ? localSt
       },
       claimedMissions: Array.isArray(parsed.claimedMissions) ? parsed.claimedMissions : [],
       achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+      adRewardDate: typeof parsed.adRewardDate === 'string' ? parsed.adRewardDate : '',
+      adsWatchedToday: Math.max(0, Number(parsed.adsWatchedToday) || 0),
+      lastAdWatchedAt: Math.max(0, Number(parsed.lastAdWatchedAt) || 0),
     };
   } catch {
     return def;

@@ -8,6 +8,7 @@
 
 import {
   ACHIEVEMENTS,
+  AD_REWARD_CONFIG,
   BOOSTERS,
   BOTTLE_VARIANTS,
   BULLET_CONFIG,
@@ -229,6 +230,45 @@ export class BottleShootEngine {
     if (this.canFreeSpin()) count += 1;
     count += this.getMissionList().filter((m) => m.completed && !m.claimed).length;
     return count;
+  }
+
+  // ---------- Retention: AdMob-Ready Rewarded Video Ads ----------
+  _ensureAdCounterReset() {
+    const key = todayKey(this.now());
+    if (this.save.adRewardDate !== key) {
+      this.save.adRewardDate = key;
+      this.save.adsWatchedToday = 0;
+    }
+  }
+
+  getAdRewardStatus() {
+    this._ensureAdCounterReset();
+    const watched = this.save.adsWatchedToday || 0;
+    const remaining = Math.max(0, AD_REWARD_CONFIG.dailyLimit - watched);
+    const elapsedSec = Math.floor((this.now() - (this.save.lastAdWatchedAt || 0)) / 1000);
+    const cooldownLeftSec = (this.save.lastAdWatchedAt || 0) > 0
+      ? Math.max(0, AD_REWARD_CONFIG.cooldownSeconds - elapsedSec)
+      : 0;
+    return {
+      canWatch: remaining > 0 && cooldownLeftSec === 0,
+      remaining,
+      dailyLimit: AD_REWARD_CONFIG.dailyLimit,
+      cooldownLeftSec,
+      rewardCoins: AD_REWARD_CONFIG.rewardCoins,
+    };
+  }
+
+  claimAdReward() {
+    const st = this.getAdRewardStatus();
+    if (st.remaining <= 0) return { ok: false, reason: 'daily_limit' };
+    if (st.cooldownLeftSec > 0) return { ok: false, reason: 'cooldown', cooldownLeftSec: st.cooldownLeftSec };
+    this.save.adsWatchedToday = (this.save.adsWatchedToday || 0) + 1;
+    this.save.lastAdWatchedAt = this.now();
+    this.save.coins += AD_REWARD_CONFIG.rewardCoins;
+    this.onEvent({ type: 'save' });
+    this.onEvent({ type: 'sound', cue: 'stage-clear' });
+    this.onEvent({ type: 'toast', text: `Ad Reward: +${AD_REWARD_CONFIG.rewardCoins} Coins!` });
+    return { ok: true, reward: AD_REWARD_CONFIG.rewardCoins, status: this.getAdRewardStatus() };
   }
 
   // ---------- Retention: Tactical Boosters ----------

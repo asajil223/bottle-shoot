@@ -3,7 +3,9 @@
 
 import { SoundEngine } from './audio.js';
 import {
+  AD_REWARD_CONFIG,
   BOOSTERS,
+  COIN_PACKS,
   DAILY_REWARDS,
   GUNS,
   REVIVE_COST,
@@ -29,6 +31,8 @@ const wheelCtx = wheelCanvas.getContext('2d');
 
 const el = {
   toast: document.getElementById('toast'),
+  coinFlyLayer: document.getElementById('coin-fly-layer'),
+  gameShell: document.getElementById('game-shell'),
   coinPill: document.getElementById('coin-pill'),
   coinCount: document.getElementById('coin-count'),
   lvlBadge: document.getElementById('lvl-badge'),
@@ -45,6 +49,31 @@ const el = {
   modalDaily: document.getElementById('modal-daily'),
   modalSpin: document.getElementById('modal-spin'),
   modalMissions: document.getElementById('modal-missions'),
+  modalInventory: document.getElementById('modal-inventory'),
+  modalCoins: document.getElementById('modal-coins'),
+  modalAdPlayer: document.getElementById('modal-ad-player'),
+  dotNavInv: document.getElementById('dot-nav-inv'),
+  btnNavInventory: document.getElementById('btn-nav-inventory'),
+  tabShopGuns: document.getElementById('tab-shop-guns'),
+  tabShopCoins: document.getElementById('tab-shop-coins'),
+  tabInvCollection: document.getElementById('tab-inv-collection'),
+  tabInvQuests: document.getElementById('tab-inv-quests'),
+  invCollectionPane: document.getElementById('inv-collection-pane'),
+  invQuestsPane: document.getElementById('inv-quests-pane'),
+  invStatBottles: document.getElementById('inv-stat-bottles'),
+  invStatBosses: document.getElementById('inv-stat-bosses'),
+  invStatOwned: document.getElementById('inv-stat-owned'),
+  invStatBadges: document.getElementById('inv-stat-badges'),
+  invGunsGrid: document.getElementById('inv-guns-grid'),
+  invMissionsList: document.getElementById('inv-missions-list'),
+  adStatusBadge: document.getElementById('ad-status-badge'),
+  adRemainingText: document.getElementById('ad-remaining-text'),
+  adCoinArt: document.getElementById('ad-coin-art'),
+  btnWatchAd: document.getElementById('btn-watch-ad'),
+  coinPacksGrid: document.getElementById('coin-packs-grid'),
+  adCountdownNum: document.getElementById('ad-countdown-num'),
+  adProgressFill: document.getElementById('ad-progress-fill'),
+  btnAdClaim: document.getElementById('btn-ad-claim'),
   hudOverlay: document.getElementById('hud-overlay'),
   hudScore: document.getElementById('hud-score'),
   hudStageBadge: document.getElementById('hud-stage-badge'),
@@ -226,8 +255,8 @@ function syncSoundIcons() {
   el.iconSoundOff.classList.toggle('hidden', save.soundEnabled);
 }
 
-function syncHeaderStats() {
-  el.coinCount.textContent = String(save.coins);
+function syncHeaderStats(skipCoins = false) {
+  if (!skipCoins) el.coinCount.textContent = String(save.coins);
   el.lvlBadge.textContent = String(save.playerLevel);
   el.lvlRank.textContent = getRankTitle(save.playerLevel);
   const pct = Math.min(100, Math.round((save.xp / xpForLevel(save.playerLevel)) * 100));
@@ -239,6 +268,107 @@ function syncRewardDots() {
   el.dotSpin.classList.toggle('hidden', !engine.canFreeSpin());
   const hasMission = engine.getMissionList().some((m) => m.completed && !m.claimed);
   el.dotMissions.classList.toggle('hidden', !hasMission);
+  if (el.dotNavInv) el.dotNavInv.classList.toggle('hidden', !hasMission);
+}
+
+// ---------- Visual Coin SVG Art & Smooth Flying Coin Collection ----------
+function singleCoinSvg(size = 24) {
+  return `<svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="#d99000" stroke="#4a2e00" stroke-width="2.6"/><circle cx="18" cy="18" r="11.5" fill="#ffd93b"/><polygon points="18,10.5 20.1,15 25,15.5 21.3,18.8 22.4,23.5 18,21 13.6,23.5 14.7,18.8 11,15.5 15.9,15" fill="#c98500"/></svg>`;
+}
+
+function coinStackSvg(tier = 1) {
+  if (tier >= 4) {
+    // Day 7 Treasure Chest
+    return `<svg viewBox="0 0 48 38" width="44" height="34" aria-hidden="true"><rect x="6" y="13" width="36" height="21" rx="4" fill="#b45309" stroke="#3b1d00" stroke-width="2.6"/><path d="M6 17c0-7 8-11 18-11s18 4 18 11z" fill="#f59e0b" stroke="#3b1d00" stroke-width="2.6"/><rect x="6" y="16" width="36" height="5" fill="#fde047" stroke="#3b1d00" stroke-width="1.8"/><rect x="20" y="14" width="8" height="10" rx="2" fill="#fff3a1" stroke="#3b1d00" stroke-width="2"/></svg>`;
+  }
+  if (tier === 3) {
+    return `<svg viewBox="0 0 44 36" width="38" height="32" aria-hidden="true"><ellipse cx="16" cy="28" rx="9" ry="4" fill="#b87600" stroke="#3b2600" stroke-width="1.8"/><ellipse cx="16" cy="24" rx="9" ry="4" fill="#ffd93b" stroke="#3b2600" stroke-width="1.8"/><ellipse cx="28" cy="26" rx="9" ry="4" fill="#b87600" stroke="#3b2600" stroke-width="1.8"/><ellipse cx="28" cy="22" rx="9" ry="4" fill="#f5b700" stroke="#3b2600" stroke-width="1.8"/><ellipse cx="22" cy="18" rx="10" ry="4.5" fill="#b87600" stroke="#3b2600" stroke-width="1.8"/><ellipse cx="22" cy="13" rx="10" ry="4.5" fill="#ffe047" stroke="#3b2600" stroke-width="1.8"/><ellipse cx="22" cy="8.5" rx="10" ry="4.5" fill="#fff3a1" stroke="#3b2600" stroke-width="1.8"/></svg>`;
+  }
+  if (tier === 2) {
+    return `<svg viewBox="0 0 38 34" width="32" height="30" aria-hidden="true"><ellipse cx="19" cy="26" rx="11" ry="4.8" fill="#b87600" stroke="#3b2600" stroke-width="2"/><ellipse cx="19" cy="21" rx="11" ry="4.8" fill="#f2b705" stroke="#3b2600" stroke-width="2"/><ellipse cx="19" cy="15.5" rx="11" ry="4.8" fill="#ffd93b" stroke="#3b2600" stroke-width="2"/><ellipse cx="19" cy="10.5" rx="11" ry="4.8" fill="#fff3a1" stroke="#3b2600" stroke-width="2"/></svg>`;
+  }
+  return singleCoinSvg(28);
+}
+
+let displayedCoinVal = save.coins;
+let coinRollRaf = null;
+function animateCoinCounter(fromVal, toVal) {
+  if (coinRollRaf) cancelAnimationFrame(coinRollRaf);
+  const start = performance.now();
+  const dur = 520;
+  const tick = (now) => {
+    const p = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const cur = Math.round(fromVal + (toVal - fromVal) * eased);
+    el.coinCount.textContent = String(cur);
+    displayedCoinVal = cur;
+    if (p < 1) coinRollRaf = requestAnimationFrame(tick);
+    else { displayedCoinVal = toVal; coinRollRaf = null; }
+  };
+  coinRollRaf = requestAnimationFrame(tick);
+}
+
+function spawnFlyingCoins(sourceEl, amount = 25, prevCoins = save.coins - amount) {
+  const layer = el.coinFlyLayer;
+  const shell = el.gameShell;
+  if (!layer || !shell) {
+    el.coinCount.textContent = String(save.coins);
+    return;
+  }
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    el.coinCount.textContent = String(save.coins);
+    return;
+  }
+  const sRect = shell.getBoundingClientRect();
+  const srcRect = sourceEl ? sourceEl.getBoundingClientRect() : sRect;
+  const dstRect = el.coinPill.getBoundingClientRect();
+  const sx = (srcRect.left + srcRect.width / 2) - sRect.left;
+  const sy = (srcRect.top + srcRect.height / 2) - sRect.top;
+  const tx = (dstRect.left + dstRect.width / 2) - sRect.left;
+  const ty = (dstRect.top + dstRect.height / 2) - sRect.top;
+  const count = Math.min(10, Math.max(5, Math.round(amount / 18)));
+  const startDisplay = Math.max(0, prevCoins);
+  el.coinCount.textContent = String(startDisplay);
+
+  for (let i = 0; i < count; i++) {
+    const coin = document.createElement('div');
+    coin.className = 'fly-coin';
+    coin.innerHTML = singleCoinSvg(26);
+    coin.style.left = `${sx}px`;
+    coin.style.top = `${sy}px`;
+    layer.appendChild(coin);
+
+    const spreadX = (Math.random() - 0.5) * 140;
+    const spreadY = -60 - Math.random() * 90;
+    const cx = (sx + tx) / 2 + spreadX;
+    const cy = Math.min(sy, ty) + spreadY;
+    const delay = i * 55;
+    const dur = 560 + Math.random() * 140;
+    const t0 = performance.now() + delay;
+
+    const step = (now) => {
+      if (now < t0) { requestAnimationFrame(step); return; }
+      const u = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - u, 2.2);
+      const inv = 1 - ease;
+      const x = inv * inv * sx + 2 * inv * ease * cx + ease * ease * tx;
+      const y = inv * inv * sy + 2 * inv * ease * cy + ease * ease * ty;
+      const sc = u < 0.2 ? 0.5 + u * 3 : 1.1 - u * 0.35;
+      coin.style.transform = `translate(-50%, -50%) translate(${x - sx}px, ${y - sy}px) scale(${sc})`;
+      coin.style.opacity = u > 0.88 ? String((1 - u) / 0.12) : '1';
+      if (u < 1) {
+        requestAnimationFrame(step);
+      } else {
+        coin.remove();
+        if (i === 0) animateCoinCounter(startDisplay, save.coins);
+        el.coinPill.classList.remove('bump');
+        requestAnimationFrame(() => el.coinPill.classList.add('bump'));
+        sound.play('coin', { streak: 2 + i });
+      }
+    };
+    requestAnimationFrame(step);
+  }
 }
 
 function syncBoosters() {
@@ -454,7 +584,9 @@ function renderDailyModal() {
     if (r.day === 7) cell.classList.add('day7');
     if (r.day < activeDay || (!canClaim && r.day === activeDay)) cell.classList.add('claimed');
     else if (canClaim && r.day === activeDay) cell.classList.add('today');
-    cell.innerHTML = `<span>DAY ${r.day}</span><span class="daily-amt">${r.label}</span>`;
+    const stackTier = r.day === 7 ? 4 : r.day >= 5 ? 3 : r.day >= 3 ? 2 : 1;
+    const labelTxt = r.day === 7 ? `+${r.coins} + AMMO` : `+${r.coins}`;
+    cell.innerHTML = `<span>DAY ${r.day}</span><span class="daily-coin-art">${coinStackSvg(stackTier)}</span><span class="daily-amt tabular">${labelTxt}</span>`;
     el.dailyGrid.appendChild(cell);
   });
   el.btnClaimDaily.textContent = canClaim ? 'CLAIM REWARD' : 'CLAIMED TODAY';
@@ -515,9 +647,9 @@ function syncSpinButton() {
   }
 }
 
-function renderMissionsModal() {
+function renderMissionsInto(containerEl) {
   const list = engine.getMissionList();
-  el.missionsList.innerHTML = '';
+  containerEl.innerHTML = '';
   for (const m of list) {
     const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
     const row = document.createElement('div');
@@ -534,13 +666,118 @@ function renderMissionsModal() {
     const btn = row.querySelector('button');
     btn.addEventListener('click', () => {
       if (m.completed && !m.claimed) {
-        engine.claimMission(m.id);
-        renderMissionsModal();
+        const before = save.coins;
+        const res = engine.claimMission(m.id);
+        if (res.ok) spawnFlyingCoins(btn, res.reward, before);
+        renderMissionsInto(el.missionsList);
+        renderMissionsInto(el.invMissionsList);
         syncRewardDots();
       }
     });
-    el.missionsList.appendChild(row);
+    containerEl.appendChild(row);
   }
+}
+
+function renderMissionsModal() {
+  renderMissionsInto(el.missionsList);
+}
+
+function renderInventoryModal() {
+  el.invStatBottles.textContent = String(save.totalBottles || 0);
+  el.invStatBosses.textContent = String(save.totalBossKills || 0);
+  el.invStatOwned.textContent = `${save.unlockedGuns.length}/${GUNS.length}`;
+  el.invStatBadges.textContent = `${(save.achievements || []).length}/6`;
+  el.invGunsGrid.innerHTML = '';
+  GUNS.forEach((g) => {
+    const owned = engine.isGunUnlocked(g.id);
+    const active = engine.gunIndex === g.id;
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = `inv-gun-tile${active ? ' active' : ''}${owned ? '' : ' locked'}`;
+    tile.innerHTML = `<img src="assets/guns/${g.slug}.png" alt="${g.name}" loading="lazy" /><span>${g.name}</span>`;
+    if (owned) {
+      tile.addEventListener('click', () => {
+        engine.gunIndex = g.id;
+        save.selectedGun = g.id;
+        persistSave(save);
+        sound.play('load-gun-new');
+        showToast(`Equipped ${g.name}!`);
+        el.modalInventory.classList.add('hidden');
+        engine.openTitle();
+      });
+    }
+    el.invGunsGrid.appendChild(tile);
+  });
+  renderMissionsInto(el.invMissionsList);
+}
+
+let adCountdownInterval = null;
+function renderCoinStore() {
+  const st = engine.getAdRewardStatus();
+  el.adCoinArt.innerHTML = coinStackSvg(3);
+  el.adRemainingText.textContent = `${st.remaining} / ${st.dailyLimit} left`;
+  el.adStatusBadge.className = 'ad-status-pill';
+  if (st.remaining <= 0) {
+    el.adStatusBadge.textContent = 'DAILY LIMIT';
+    el.adStatusBadge.classList.add('done');
+    el.btnWatchAd.textContent = 'COME BACK TOMORROW';
+    el.btnWatchAd.className = 'rect-btn rect-btn-locked';
+  } else if (st.cooldownLeftSec > 0) {
+    el.adStatusBadge.textContent = `COOLDOWN ${st.cooldownLeftSec}s`;
+    el.adStatusBadge.classList.add('cooldown');
+    el.btnWatchAd.textContent = `WAIT ${st.cooldownLeftSec}s`;
+    el.btnWatchAd.className = 'rect-btn rect-btn-locked';
+  } else {
+    el.adStatusBadge.textContent = 'AD READY';
+    el.adStatusBadge.classList.add('ready');
+    el.btnWatchAd.textContent = `WATCH AD · +${st.rewardCoins}`;
+    el.btnWatchAd.className = 'rect-btn rect-btn-buy';
+  }
+
+  el.coinPacksGrid.innerHTML = '';
+  COIN_PACKS.forEach((pk) => {
+    const card = document.createElement('div');
+    card.className = 'coin-pack-card';
+    card.innerHTML = `<span class="coin-pack-badge">${pk.badge}</span>${coinStackSvg(pk.tier + 1)}<span class="coin-pack-amt tabular">${pk.coins.toLocaleString()}</span><span class="coin-pack-name">${pk.name}</span>`;
+    el.coinPacksGrid.appendChild(card);
+  });
+}
+
+function openCoinStore() {
+  sound.unlock();
+  sound.play('touch-new');
+  renderCoinStore();
+  el.modalCoins.classList.remove('hidden');
+}
+
+function startAdPreview() {
+  const st = engine.getAdRewardStatus();
+  if (!st.canWatch) {
+    sound.play('vib-lock');
+    showToast(st.remaining <= 0 ? 'Daily ad limit reached!' : `Wait ${st.cooldownLeftSec}s for next ad`);
+    return;
+  }
+  const dur = AD_REWARD_CONFIG.previewDurationSeconds;
+  let left = dur;
+  el.btnAdClaim.classList.add('hidden');
+  el.adCountdownNum.textContent = String(left);
+  el.adProgressFill.style.width = '0%';
+  el.modalAdPlayer.classList.remove('hidden');
+  clearInterval(adCountdownInterval);
+  const startMs = performance.now();
+  adCountdownInterval = window.setInterval(() => {
+    const elapsed = (performance.now() - startMs) / 1000;
+    const pct = Math.min(100, (elapsed / dur) * 100);
+    el.adProgressFill.style.width = `${pct}%`;
+    left = Math.max(0, Math.ceil(dur - elapsed));
+    el.adCountdownNum.textContent = String(left);
+    if (elapsed >= dur) {
+      clearInterval(adCountdownInterval);
+      adCountdownInterval = null;
+      el.adCountdownNum.textContent = '✓';
+      el.btnAdClaim.classList.remove('hidden');
+    }
+  }, 120);
 }
 
 // ---------- Wire Controls ----------
@@ -589,8 +826,62 @@ el.boostAmmo.addEventListener('click', () => { sound.unlock(); engine.useBooster
 el.boostLaser.addEventListener('click', () => { sound.unlock(); engine.useBooster('laser'); syncBoosters(); });
 el.boostSlowmo.addEventListener('click', () => { sound.unlock(); engine.useBooster('slowmo'); syncBoosters(); });
 
+el.coinPill.addEventListener('click', openCoinStore);
+el.tabShopCoins.addEventListener('click', openCoinStore);
+el.tabShopGuns.addEventListener('click', () => { el.modalCoins.classList.add('hidden'); sound.play('touch-new'); });
+
+el.btnNavInventory.addEventListener('click', () => {
+  sound.unlock();
+  sound.play('touch-new');
+  renderInventoryModal();
+  el.tabInvCollection.classList.add('active');
+  el.tabInvQuests.classList.remove('active');
+  el.invCollectionPane.classList.remove('hidden');
+  el.invQuestsPane.classList.add('hidden');
+  el.modalInventory.classList.remove('hidden');
+});
+el.tabInvCollection.addEventListener('click', () => {
+  sound.play('touch-new');
+  el.tabInvCollection.classList.add('active');
+  el.tabInvQuests.classList.remove('active');
+  el.invCollectionPane.classList.remove('hidden');
+  el.invQuestsPane.classList.add('hidden');
+});
+el.tabInvQuests.addEventListener('click', () => {
+  sound.play('touch-new');
+  el.tabInvQuests.classList.add('active');
+  el.tabInvCollection.classList.remove('active');
+  el.invQuestsPane.classList.remove('hidden');
+  el.invCollectionPane.classList.add('hidden');
+  renderMissionsInto(el.invMissionsList);
+});
+
+el.btnWatchAd.addEventListener('click', startAdPreview);
+el.btnAdClaim.addEventListener('click', () => {
+  const before = save.coins;
+  const res = engine.claimAdReward();
+  el.modalAdPlayer.classList.add('hidden');
+  if (res.ok) {
+    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+    persistSave(save);
+    spawnFlyingCoins(el.btnWatchAd, res.reward, before);
+  }
+  renderCoinStore();
+  syncRewardDots();
+});
+
 el.btnOpenDaily.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); renderDailyModal(); el.modalDaily.classList.remove('hidden'); });
-el.btnClaimDaily.addEventListener('click', () => { engine.claimDailyReward(); renderDailyModal(); syncRewardDots(); });
+el.btnClaimDaily.addEventListener('click', () => {
+  const before = save.coins;
+  const res = engine.claimDailyReward();
+  if (res.ok) {
+    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+    persistSave(save);
+    spawnFlyingCoins(el.btnClaimDaily, res.reward.coins, before);
+  }
+  renderDailyModal();
+  syncRewardDots();
+});
 
 el.btnOpenSpin.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); drawWheel(wheelAngle); syncSpinButton(); el.modalSpin.classList.remove('hidden'); });
 el.btnSpinGo.addEventListener('click', () => {
@@ -617,8 +908,11 @@ el.btnSpinGo.addEventListener('click', () => {
       wheelSpinning = false;
       sound.play('stage-clear');
       showToast(`Won ${res.prize.label.replace('\n', ' ')}!`);
+      if (res.prize.type === 'coins') {
+        spawnFlyingCoins(el.btnSpinGo, res.prize.value, save.coins - res.prize.value);
+      }
       syncSpinButton();
-      syncHeaderStats();
+      syncHeaderStats(res.prize.type === 'coins');
       syncRewardDots();
     }
   };

@@ -17,10 +17,13 @@
       <!-- Live Toast Notification -->
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+      <!-- Flying Coin Collection Overlay Layer -->
+      <div id="coin-fly-layer" class="coin-fly-layer" aria-hidden="true"></div>
+
       <!-- Top Persistent Utility Bar -->
       <header class="top-bar">
         <div class="top-left-cluster">
-          <div id="coin-pill" class="coin-pill" aria-label="Coins">
+          <button id="coin-pill" class="coin-pill coin-pill-btn" type="button" aria-label="Open Coin Store">
             <span class="coin-stack" aria-hidden="true">
               <svg viewBox="0 0 36 36" width="28" height="28">
                 <ellipse cx="18" cy="26" rx="13" ry="6" fill="#b87600" stroke="#3b2600" stroke-width="2"/>
@@ -31,7 +34,8 @@
               </svg>
             </span>
             <span id="coin-count" class="tabular">0</span>
-          </div>
+            <span class="coin-plus-badge" aria-hidden="true">+</span>
+          </button>
 
           <div id="xp-pill" class="xp-pill" aria-label="Player level">
             <span id="lvl-badge" class="lvl-num tabular">1</span>
@@ -164,50 +168,72 @@
           <span id="title-best" class="tabular">0</span>
         </div>
 
-        <!-- Daily / Spin / Missions Quick Hub -->
-        <div class="reward-hub">
+        <!-- Top Quick Strip: Daily / Spin / Quests moved to top area -->
+        <div class="reward-hub reward-hub-top">
           <button id="btn-open-daily" class="hub-chip" type="button">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="#ffd93b"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18" stroke="#6d4500" stroke-width="2"/><path d="M12 8c-2-4-6-4-6-1s4 1 6 1zm0 0c2-4 6-4 6-1s-4 1-6 1z" fill="#ff5e5b"/></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="#ffd93b"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18" stroke="#6d4500" stroke-width="2"/><path d="M12 8c-2-4-6-4-6-1s4 1 6 1zm0 0c2-4 6-4 6-1s-4 1-6 1z" fill="#ff5e5b"/></svg>
             <span>Daily</span>
             <span id="dot-daily" class="notif-dot hidden"></span>
           </button>
 
           <button id="btn-open-spin" class="hub-chip" type="button">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6M12 12L6 18M3 12h18"/></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6M12 12L6 18M3 12h18"/></svg>
             <span>Spin</span>
             <span id="dot-spin" class="notif-dot hidden"></span>
           </button>
 
           <button id="btn-open-missions" class="hub-chip" type="button">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#87e61a" stroke-width="2.4" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#87e61a" stroke-width="2.4" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>
             <span>Quests</span>
             <span id="dot-missions" class="notif-dot hidden"></span>
           </button>
         </div>
+
+        <div class="title-spacer"></div>
 
         <div class="mode-switch" role="tablist" aria-label="Game Mode">
           <button id="mode-classic" class="mode-pill active" type="button" role="tab" aria-selected="true">Classic</button>
           <button id="mode-battle" class="mode-pill" type="button" role="tab" aria-selected="false">Battle 59s</button>
         </div>
 
-        <div class="title-buttons">
-          <button id="btn-play" class="circle-btn circle-btn-green btn-play-lg" type="button" aria-label="Play game">
-            <svg viewBox="0 0 24 24" width="52" height="52" fill="#f7ffea" style="margin-left:5px;">
+        <!-- 3-Button Bottom Navigation Bar: Inventory | PLAY | Shop -->
+        <nav class="bottom-nav" aria-label="Main navigation">
+          <button id="btn-nav-inventory" class="nav-side-btn" type="button" aria-label="Open Inventory and Quests">
+            <span class="nav-icon-circle nav-blue">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="7" width="16" height="13" rx="3"/>
+                <path d="M9 7V5a3 3 0 016 0v2M9 12h6"/>
+              </svg>
+              <span id="dot-nav-inv" class="notif-dot hidden"></span>
+            </span>
+            <span class="nav-label">Inventory</span>
+          </button>
+
+          <button id="btn-play" class="circle-btn circle-btn-green btn-play-dock" type="button" aria-label="Play game">
+            <svg viewBox="0 0 24 24" width="46" height="46" fill="#f7ffea" style="margin-left:5px;">
               <path d="M6 4.5v15a1.2 1.2 0 001.85 1.01l11.6-7.5a1.2 1.2 0 000-2.02L7.85 3.49A1.2 1.2 0 006 4.5z"/>
             </svg>
           </button>
 
-          <button id="btn-guns" class="circle-btn circle-btn-orange btn-guns-md" type="button" aria-label="Open gun armory">
-            <svg viewBox="0 0 64 44" width="48" height="36" fill="#fff">
-              <path transform="rotate(-18 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
-            </svg>
+          <button id="btn-guns" class="nav-side-btn" type="button" aria-label="Open Shop and Weapons">
+            <span class="nav-icon-circle nav-orange">
+              <svg viewBox="0 0 64 44" width="28" height="20" fill="#fff">
+                <path transform="rotate(-14 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
+              </svg>
+              <span id="dot-nav-shop" class="notif-dot hidden"></span>
+            </span>
+            <span class="nav-label">Shop</span>
           </button>
-        </div>
+        </nav>
       </section>
 
-      <!-- 3D GUN ARMORY -->
+      <!-- 3D GUN ARMORY / SHOP -->
       <section id="screen-guns" class="overlay-screen hidden">
         <div class="armory-panel">
+          <div class="shop-tabs" role="tablist" aria-label="Shop tabs">
+            <button id="tab-shop-guns" class="shop-tab active" type="button">3D Guns</button>
+            <button id="tab-shop-coins" class="shop-tab" type="button">Coin Store</button>
+          </div>
           <h2 class="armory-heading">3D ARSENAL</h2>
 
           <div class="armory-carousel">
@@ -280,6 +306,68 @@
           <h2 class="modal-title">DAILY QUESTS</h2>
           <div id="missions-list" class="missions-list"></div>
           <button class="text-close-btn" data-close-modal="modal-missions" type="button">Close</button>
+        </div>
+      </section>
+
+      <!-- INVENTORY & QUESTS MODAL -->
+      <section id="modal-inventory" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Inventory and Quests">
+        <div class="modal-card modal-wide modal-scroll">
+          <h2 class="modal-title">INVENTORY</h2>
+          <div class="shop-tabs" role="tablist" aria-label="Inventory tabs">
+            <button id="tab-inv-collection" class="shop-tab active" type="button">Collection</button>
+            <button id="tab-inv-quests" class="shop-tab" type="button">Quests</button>
+          </div>
+          <div id="inv-collection-pane" class="inv-pane">
+            <div class="stats-grid inv-stats">
+              <div class="stat-box"><span class="stat-label">BOTTLES</span><span id="inv-stat-bottles" class="stat-val tabular">0</span></div>
+              <div class="stat-box"><span class="stat-label">BOSSES</span><span id="inv-stat-bosses" class="stat-val tabular">0</span></div>
+              <div class="stat-box"><span class="stat-label">OWNED</span><span id="inv-stat-owned" class="stat-val tabular">1/12</span></div>
+              <div class="stat-box"><span class="stat-label">BADGES</span><span id="inv-stat-badges" class="stat-val tabular">0/6</span></div>
+            </div>
+            <div id="inv-guns-grid" class="inv-guns-grid"></div>
+          </div>
+          <div id="inv-quests-pane" class="inv-pane hidden">
+            <div id="inv-missions-list" class="missions-list"></div>
+          </div>
+          <button class="text-close-btn" data-close-modal="modal-inventory" type="button">Close</button>
+        </div>
+      </section>
+
+      <!-- COIN STORE (AdMob Rewarded Ads + Bundles) -->
+      <section id="modal-coins" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Coin Store">
+        <div class="modal-card modal-wide modal-scroll">
+          <h2 class="modal-title">COIN STORE</h2>
+          <div class="ad-reward-card">
+            <div class="ad-card-top">
+              <span id="ad-status-badge" class="ad-status-pill ready">AD READY</span>
+              <span id="ad-remaining-text" class="ad-remaining tabular">5 / 5 left</span>
+            </div>
+            <div class="ad-card-main">
+              <span class="ad-coin-art" id="ad-coin-art"></span>
+              <div class="ad-card-copy">
+                <span class="ad-reward-amt tabular">+150 COINS</span>
+                <span class="ad-reward-sub">AdMob Rewarded Video (Preview)</span>
+              </div>
+            </div>
+            <button id="btn-watch-ad" class="rect-btn rect-btn-buy" type="button">WATCH AD · +150</button>
+          </div>
+          <div class="coin-packs-title">COIN BUNDLES</div>
+          <div id="coin-packs-grid" class="coin-packs-grid"></div>
+          <button class="text-close-btn" data-close-modal="modal-coins" type="button">Close</button>
+        </div>
+      </section>
+
+      <!-- SIMULATED ADMOB REWARDED VIDEO OVERLAY -->
+      <section id="modal-ad-player" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Rewarded video ad preview">
+        <div class="modal-card ad-player-card">
+          <span class="ad-preview-tag">ADMOB PREVIEW</span>
+          <h3 class="ad-player-title">Rewarded Video Playing</h3>
+          <p class="ad-player-note">Real native AdMob SDK runs 30–40s ads when wrapped for Android/iOS.</p>
+          <div class="ad-countdown-ring">
+            <span id="ad-countdown-num" class="tabular">5</span>
+          </div>
+          <div class="ad-progress-track"><div id="ad-progress-fill" class="ad-progress-fill"></div></div>
+          <button id="btn-ad-claim" class="rect-btn rect-btn-buy hidden" type="button">CLAIM +150 COINS</button>
         </div>
       </section>
 

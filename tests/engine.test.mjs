@@ -426,3 +426,38 @@ test('armory browsing does not auto-equip and equip selects gun cleanly', () => 
   assert.equal(eng.gunIndex, 1);
   assert.equal(save.selectedGun, 1);
 });
+
+test('rewarded ad grants +150 coins, enforces cooldown and daily limit', () => {
+  let clock = 1_700_000_000_000;
+  const save = createDefaultSave();
+  save.coins = 0;
+  const eng = new BottleShootEngine({ save, now: () => clock });
+  const r1 = eng.claimAdReward();
+  assert.equal(r1.ok, true);
+  assert.equal(save.coins, 150);
+  // Immediate retry blocked by cooldown
+  assert.equal(eng.claimAdReward().ok, false);
+  // After cooldown, allowed up to dailyLimit (5)
+  for (let i = 0; i < 4; i++) {
+    clock += 60_000;
+    assert.equal(eng.claimAdReward().ok, true);
+  }
+  assert.equal(save.coins, 750);
+  clock += 60_000;
+  const over = eng.claimAdReward();
+  assert.equal(over.ok, false);
+  assert.equal(over.reason, 'daily_limit');
+});
+
+test('storage round-trips rewarded ad counters cleanly', () => {
+  const mem = makeMemoryStorage();
+  const data = createDefaultSave();
+  data.adRewardDate = '2026-12-27';
+  data.adsWatchedToday = 3;
+  data.lastAdWatchedAt = 123456789;
+  persistSave(data, mem);
+  const loaded = loadSave(mem);
+  assert.equal(loaded.adRewardDate, '2026-12-27');
+  assert.equal(loaded.adsWatchedToday, 3);
+  assert.equal(loaded.lastAdWatchedAt, 123456789);
+});

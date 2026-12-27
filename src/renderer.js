@@ -264,15 +264,15 @@ export class GameRenderer {
       const bobY = Math.sin(this.time * 2.2) * 8;
       const tilt = -12 + Math.sin(this.time * 1.4) * 3.5;
       ctx.save();
-      const glow = ctx.createRadialGradient(320, 565, 24, 320, 565, 165);
+      const glow = ctx.createRadialGradient(320, 610, 24, 320, 610, 165);
       glow.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
       glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(320, 565, 165, 0, Math.PI * 2);
+      ctx.arc(320, 610, 165, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-      drawGun(ctx, eng.currentGun, 314, 565 + bobY, tilt, 1.62, 0, false);
+      drawGun(ctx, eng.currentGun, 314, 610 + bobY, tilt, 1.58, 0, false);
     }
 
     if (showArena) {
