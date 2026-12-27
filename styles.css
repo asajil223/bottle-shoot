@@ -245,7 +245,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 }
 
 #screen-title {
-  padding-bottom: 19.5%;
+  padding-bottom: 24%;
 }
 
 .tap-to-play-prompt {
@@ -601,8 +601,50 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 .btn-play-lg { width: clamp(86px, 13vh, 118px); height: clamp(86px, 13vh, 118px); }
 .btn-guns-md { width: clamp(64px, 9.6vh, 84px); height: clamp(64px, 9.6vh, 84px); }
 
+/* ---------- Smooth Home-to-Game Exit Choreography ---------- */
+#screen-title .logo-wrap,
+#screen-title .best-banner,
+#screen-title .reward-hub-top,
+#screen-title .tap-to-play-prompt,
+#screen-title .mode-switch {
+  transition: transform 320ms var(--ease-out), opacity 260ms var(--ease-out);
+}
+#screen-title.leaving {
+  pointer-events: none;
+}
+#screen-title.leaving .logo-wrap {
+  animation: none;
+  transform: translateY(-48px) scale(0.94);
+  opacity: 0;
+}
+#screen-title.leaving .best-banner,
+#screen-title.leaving .reward-hub-top {
+  transform: translateY(-28px);
+  opacity: 0;
+}
+#screen-title.leaving .tap-to-play-prompt,
+#screen-title.leaving .mode-switch {
+  animation: none;
+  transform: translateY(30px);
+  opacity: 0;
+}
+#bottom-nav {
+  transition: transform 320ms var(--ease-out), opacity 240ms var(--ease-out);
+}
+#bottom-nav.leaving {
+  pointer-events: none;
+  transform: translate(-50%, 125%);
+  opacity: 0;
+}
+
+@keyframes hudFadeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 /* ---------- HUD Overlay ---------- */
 .hud-overlay { position: absolute; inset: 0; z-index: 15; pointer-events: none; }
+.hud-overlay:not(.hidden) { animation: hudFadeIn 320ms var(--ease-out); }
 
 .hud-score-wrap {
   position: absolute;
@@ -1006,17 +1048,158 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 .text-replay-btn {
   background: none;
   border: none;
-  color: #4f738a;
+  color: rgba(214, 236, 250, 0.85);
   font-family: "Rubik", sans-serif;
   font-weight: 700;
   font-size: 13px;
-  padding: 2px 12px 0;
+  padding: 2px 14px 0;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: opacity 140ms var(--ease-out);
 }
 .text-replay-btn:active { opacity: 0.65; }
+
+/* ---------- Game Over Card (Cohesive Arcade Theme) ---------- */
+.gameover-card {
+  width: 90%;
+  background: linear-gradient(180deg, #0d4b73 0%, #093452 100%);
+  border: 3.5px solid #ffd13b;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48), inset 0 2px 0 rgba(255, 255, 255, 0.22);
+  color: #fff;
+  gap: 12px;
+  padding: clamp(18px, 2.6vh, 24px) 16px clamp(14px, 2vh, 18px);
+}
+.gameover-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.gameover-title {
+  color: #ffe047;
+  text-shadow: 0 3px 0 #1b242c;
+}
+.gameover-card .modal-reason {
+  margin: 0;
+  color: #ff99a4;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.gameover-score-hero {
+  width: 100%;
+  background: rgba(6, 26, 40, 0.56);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 20px;
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.go-hero-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.go-hero-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #93d5fa;
+}
+.go-hero-val {
+  font-family: "Fredoka", "Rubik", sans-serif;
+  font-weight: 700;
+  font-size: clamp(44px, 7vh, 58px);
+  color: #ffffff;
+  text-shadow: 0 4px 0 #0b2436;
+}
+.go-best-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 209, 59, 0.18);
+  border: 1.5px solid rgba(255, 209, 59, 0.55);
+  border-radius: 999px;
+  padding: 3px 12px;
+}
+.go-best-label {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffe047;
+}
+.go-best-val {
+  font-family: "Fredoka", "Rubik", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.go-meta-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.go-meta-chip {
+  background: rgba(6, 26, 40, 0.48);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.go-meta-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #a9d9f5;
+}
+.go-meta-val {
+  font-family: "Fredoka", "Rubik", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.go-btn-pair {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.go-action-pill {
+  height: 46px;
+  border-radius: 14px;
+  border: 3px solid #162836;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: "Fredoka", "Rubik", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out), filter 120ms ease;
+}
+.go-action-pill:active { transform: translateY(2px) scale(0.97); }
+.go-pill-orange {
+  background: linear-gradient(180deg, #ffc82e, #e67c00);
+  box-shadow: 0 4px 0 #703900;
+}
+.go-pill-blue {
+  background: linear-gradient(180deg, #4eb8ff, #1f7fc4);
+  box-shadow: 0 4px 0 #104973;
+}
 
 .spin-ad-btn {
   display: inline-flex;

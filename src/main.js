@@ -154,6 +154,8 @@ let lastHasStageTimer = null;
 let lastLaserActive = false;
 let lastSlowSec = 0;
 let saveDebounceTimer = null;
+let homeTransitionTimer = null;
+let isLeavingTitle = false;
 
 function scheduleSave() {
   clearTimeout(saveDebounceTimer);
@@ -464,13 +466,19 @@ function syncNavState() {
 
 function syncScreens() {
   const s = engine.screen;
-  el.screenTitle.classList.toggle('hidden', s !== SCREENS.TITLE);
+  if (!isLeavingTitle) {
+    el.screenTitle.classList.toggle('hidden', s !== SCREENS.TITLE);
+    el.screenTitle.classList.remove('leaving');
+  }
   el.screenGuns.classList.toggle('hidden', s !== SCREENS.GUNS);
   el.screenPaused.classList.toggle('hidden', s !== SCREENS.PAUSED);
   el.screenGameover.classList.toggle('hidden', s !== SCREENS.GAMEOVER);
 
   const showDock = s === SCREENS.TITLE || s === SCREENS.GUNS;
-  if (el.bottomNav) el.bottomNav.classList.toggle('hidden', !showDock);
+  if (el.bottomNav && !isLeavingTitle) {
+    el.bottomNav.classList.toggle('hidden', !showDock);
+    el.bottomNav.classList.remove('leaving');
+  }
 
   const showHud = s === SCREENS.READY || s === SCREENS.PLAYING || s === SCREENS.STAGE_CLEAR || s === SCREENS.PAUSED;
   el.hudOverlay.classList.toggle('hidden', !showHud);
@@ -922,6 +930,25 @@ function startAdPreview() {
 function unlockAndPlay(mode = engine.mode) {
   sound.unlock();
   closeDockedModals();
+  if (engine.screen === SCREENS.TITLE && !isLeavingTitle) {
+    isLeavingTitle = true;
+    renderer.beginTitleToGameTransition();
+    el.screenTitle.classList.add('leaving');
+    if (el.bottomNav) el.bottomNav.classList.add('leaving');
+    engine.startNewGame(mode);
+    clearTimeout(homeTransitionTimer);
+    homeTransitionTimer = setTimeout(() => {
+      isLeavingTitle = false;
+      el.screenTitle.classList.add('hidden');
+      el.screenTitle.classList.remove('leaving');
+      if (el.bottomNav) {
+        el.bottomNav.classList.add('hidden');
+        el.bottomNav.classList.remove('leaving');
+      }
+      syncScreens();
+    }, 340);
+    return;
+  }
   engine.startNewGame(mode);
 }
 
@@ -1133,9 +1160,20 @@ el.btnSound.addEventListener('click', () => {
   if (save.soundEnabled) sound.play('touch-new');
 });
 
+el.gameShell.addEventListener('pointerdown', (e) => {
+  if (isLeavingTitle) return;
+  if (engine.screen === SCREENS.TITLE && !hasAnyModalOpen()) {
+    if (e.target.closest('button, .top-bar, .bottom-nav, .mode-switch, .reward-hub')) return;
+    e.preventDefault();
+    sound.unlock();
+    unlockAndPlay(engine.mode);
+  }
+});
+
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   sound.unlock();
+  if (isLeavingTitle) return;
   if (engine.screen === SCREENS.TITLE && !hasAnyModalOpen()) {
     unlockAndPlay(engine.mode);
     return;
@@ -1145,6 +1183,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'Enter') {
+    if (isLeavingTitle) return;
     if (engine.screen === SCREENS.READY || engine.screen === SCREENS.PLAYING) {
       e.preventDefault();
       sound.unlock();

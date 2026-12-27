@@ -35,6 +35,8 @@ export class GameRenderer {
     this.flashes = [];
     this.popups = [];
     this.flyingCoins = [];
+    this.enterTrans = 1;
+    this.enterFrom = null;
 
     this.clouds = [
       { x: 95, y: 170, scale: 0.9, speed: 12 },
@@ -201,8 +203,19 @@ export class GameRenderer {
     }
   }
 
+  beginTitleToGameTransition() {
+    const bobY = Math.sin(this.time * 2.2) * 8;
+    const tilt = -12 + Math.sin(this.time * 1.4) * 3.5;
+    this.enterFrom = { x: 314, y: 610 + bobY, angle: tilt, scale: 1.58 };
+    this.enterTrans = 0;
+  }
+
   update(dt) {
     this.time += dt;
+    if (this.enterTrans < 1) {
+      this.enterTrans = Math.min(1, this.enterTrans + dt / 0.44);
+      if (this.enterTrans >= 1) this.enterFrom = null;
+    }
     for (const c of this.clouds) {
       c.x += c.speed * dt;
       if (c.x > LOGICAL_WIDTH + 160) c.x = -170;
@@ -285,6 +298,15 @@ export class GameRenderer {
 
       drawTrack(ctx, theme, eng.trackSlideOffset, eng.feverTier, this.time, eng.reverseFlash, eng.speedPulse && eng.pulseFactor > 1.15);
 
+      const morphing = this.enterTrans < 1 && this.enterFrom;
+      const easeM = morphing ? 1 - Math.pow(1 - this.enterTrans, 3) : 1;
+      const arenaAlpha = morphing ? Math.max(0, Math.min(1, (easeM - 0.08) / 0.92)) : 1;
+
+      if (arenaAlpha < 1) {
+        ctx.save();
+        ctx.globalAlpha = arenaAlpha;
+      }
+
       if (eng.screen === SCREENS.PLAYING || eng.screen === SCREENS.READY) {
         this._drawAimLine(ctx, eng.currentGun, eng.gunAngleDeg, eng.currentGun.bulletColor, eng.laserActive);
       }
@@ -322,8 +344,18 @@ export class GameRenderer {
 
       for (const b of eng.bullets) drawBullet(ctx, b);
 
-      // TRUE CONTINUOUS 360° 3D GUN RENDER!
-      drawGun(ctx, eng.currentGun, GUN_CENTER.x, GUN_CENTER.y, eng.gunAngleDeg, 1.0, eng.muzzleKick, false);
+      if (arenaAlpha < 1) ctx.restore();
+
+      // TRUE CONTINUOUS 360° 3D GUN RENDER (morphs smoothly from Title pose!)
+      if (morphing) {
+        const gx = this.enterFrom.x + (GUN_CENTER.x - this.enterFrom.x) * easeM;
+        const gy = this.enterFrom.y + (GUN_CENTER.y - this.enterFrom.y) * easeM;
+        const ga = this.enterFrom.angle + (eng.gunAngleDeg - this.enterFrom.angle) * easeM;
+        const gs = this.enterFrom.scale + (1.0 - this.enterFrom.scale) * easeM;
+        drawGun(ctx, eng.currentGun, gx, gy, ga, gs, eng.muzzleKick, false);
+      } else {
+        drawGun(ctx, eng.currentGun, GUN_CENTER.x, GUN_CENTER.y, eng.gunAngleDeg, 1.0, eng.muzzleKick, false);
+      }
 
       for (const f of this.flashes) {
         const a = f.life / f.maxLife;

@@ -392,28 +392,36 @@
         </div>
       </section>
 
-      <!-- GAME OVER MODAL -->
+      <!-- GAME OVER MODAL (Cohesive Arcade UI + Balanced 3-Button Layout) -->
       <section id="screen-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game over">
-        <div class="modal-card">
-          <h2 id="gameover-title" class="modal-title">GAME OVER</h2>
-          <p id="gameover-reason" class="modal-reason">Out of bullets!</p>
+        <div class="modal-card gameover-card">
+          <div class="gameover-header">
+            <h2 id="gameover-title" class="modal-title gameover-title">GAME OVER</h2>
+            <p id="gameover-reason" class="modal-reason">Out of bullets!</p>
+          </div>
 
-          <div class="stats-grid">
-            <div class="stat-box">
-              <span class="stat-label">SCORE</span>
-              <span id="over-score" class="stat-val tabular">0</span>
+          <div class="gameover-score-hero">
+            <div class="go-hero-top">
+              <span class="go-hero-label">SCORE</span>
+              <span id="over-score" class="go-hero-val tabular">0</span>
             </div>
-            <div class="stat-box">
-              <span class="stat-label">BEST</span>
-              <span id="over-best" class="stat-val tabular">0</span>
+            <div class="go-best-chip">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="#ffd93b" aria-hidden="true"><path d="M7 3h10v3h3a1 1 0 011 1c0 3.1-1.9 5.5-4.8 6-.6 1.5-1.9 2.6-3.2 2.9V18h3v3H8v-3h3v-2.1c-1.3-.3-2.6-1.4-3.2-2.9C4.9 12.5 3 10.1 3 7a1 1 0 011-1h3V3z"/></svg>
+              <span class="go-best-label">BEST</span>
+              <span id="over-best" class="go-best-val tabular">0</span>
             </div>
-            <div class="stat-box">
-              <span class="stat-label">STAGE</span>
-              <span id="over-stage" class="stat-val tabular">1</span>
+          </div>
+
+          <div class="go-meta-row">
+            <div class="go-meta-chip">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+              <span class="go-meta-lbl">STAGE</span>
+              <span id="over-stage" class="go-meta-val tabular">1</span>
             </div>
-            <div class="stat-box">
-              <span class="stat-label">COINS</span>
-              <span id="over-coins" class="stat-val tabular">+0</span>
+            <div class="go-meta-chip">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#d99000" stroke="#4a2e00" stroke-width="1.8"/><circle cx="12" cy="12" r="6.8" fill="#ffd93b"/></svg>
+              <span class="go-meta-lbl">COINS</span>
+              <span id="over-coins" class="go-meta-val tabular">+0</span>
             </div>
           </div>
 
@@ -425,16 +433,18 @@
             <span id="btn-revive-badge" class="ad-mult-badge hidden">2x</span>
           </button>
 
-          <div class="modal-actions-row">
-            <button id="btn-over-guns" class="circle-btn circle-btn-orange btn-modal-sm" type="button" aria-label="Open shop">
-              <svg viewBox="0 0 64 44" width="32" height="24" fill="#fff">
-                <path transform="rotate(-18 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
-              </svg>
-            </button>
-            <button id="btn-over-home" class="circle-btn circle-btn-orange btn-modal-sm" type="button" aria-label="Home">
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="#fff">
+          <div class="go-btn-pair">
+            <button id="btn-over-home" class="go-action-pill go-pill-orange" type="button" aria-label="Home">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="#fff" aria-hidden="true">
                 <path d="M12 3.2L3 10.6v9.8a1 1 0 001 1h5.8v-6.2h4.4v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/>
               </svg>
+              <span>HOME</span>
+            </button>
+            <button id="btn-over-guns" class="go-action-pill go-pill-blue" type="button" aria-label="Open shop">
+              <svg viewBox="0 0 64 44" width="24" height="18" fill="#fff" aria-hidden="true">
+                <path transform="rotate(-14 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
+              </svg>
+              <span>SHOP</span>
             </button>
           </div>
 
