@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bottle Shoot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="viewport-frame">
+    <div id="game-shell" class="game-shell" aria-label="Bottle Shoot Game">
+      <canvas id="game-canvas" width="640" height="1136"></canvas>
+
+      <!-- Live Toast Notification -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Top Persistent Utility Bar -->
+      <header class="top-bar">
+        <div class="top-left-cluster">
+          <div id="coin-pill" class="coin-pill" aria-label="Coins">
+            <span class="coin-stack" aria-hidden="true">
+              <svg viewBox="0 0 36 36" width="28" height="28">
+                <ellipse cx="18" cy="26" rx="13" ry="6" fill="#b87600" stroke="#3b2600" stroke-width="2"/>
+                <ellipse cx="18" cy="22" rx="13" ry="6" fill="#f2b705" stroke="#3b2600" stroke-width="2"/>
+                <ellipse cx="18" cy="17" rx="13" ry="6" fill="#b87600" stroke="#3b2600" stroke-width="2"/>
+                <ellipse cx="18" cy="13" rx="13" ry="6" fill="#ffd93b" stroke="#3b2600" stroke-width="2"/>
+                <polygon points="18,8.5 19.6,11.8 23.2,12.2 20.5,14.5 21.3,17.8 18,16 14.7,17.8 15.5,14.5 12.8,12.2 16.4,11.8" fill="#c98500"/>
+              </svg>
+            </span>
+            <span id="coin-count" class="tabular">0</span>
+          </div>
+
+          <div id="xp-pill" class="xp-pill" aria-label="Player level">
+            <span id="lvl-badge" class="lvl-num tabular">1</span>
+            <div class="xp-bar-wrap">
+              <span id="lvl-rank" class="lvl-rank">Rookie</span>
+              <div class="xp-track"><div id="xp-fill" class="xp-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-pause" class="icon-btn icon-btn-blue hidden" type="button" aria-label="Pause game">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="#fff">
+              <rect x="6" y="4" width="4.5" height="16" rx="1.5"/>
+              <rect x="13.5" y="4" width="4.5" height="16" rx="1.5"/>
+            </svg>
+          </button>
+          <button id="btn-sound" class="icon-btn icon-btn-orange" type="button" aria-label="Toggle sound">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="#fff">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="#fff">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M16 9l5 6m0-6l-5 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Gameplay HUD -->
+      <section id="hud-overlay" class="hud-overlay hidden" aria-live="polite">
+        <div class="hud-score-wrap">
+          <div class="score-pill">
+            <span id="hud-score" class="tabular">0</span>
+          </div>
+          <div class="stage-row">
+            <span id="hud-stage-badge" class="stage-badge tabular">STAGE 1</span>
+            <span id="hud-tier-badge" class="tier-badge">WARMUP</span>
+            <span id="hud-fever-badge" class="fever-badge hidden">FIRE 2x</span>
+          </div>
+          <div id="stage-dots" class="stage-dots" aria-label="Stage milestone progress"></div>
+          <div id="hud-mod-row" class="mod-row" aria-label="Active stage challenges"></div>
+        </div>
+
+        <div id="hud-ammo-pill" class="ammo-pill" aria-label="Remaining bullets"></div>
+        <div id="stage-timer-wrap" class="stage-timer-wrap hidden" aria-label="Stage countdown">
+          <div id="stage-timer-fill" class="stage-timer-fill"></div>
+          <span id="stage-timer-text" class="stage-timer-text tabular">15s</span>
+        </div>
+        <div id="hud-timer-badge" class="timer-badge hidden tabular">0:59</div>
+
+        <div id="hud-banner" class="stage-banner hidden"></div>
+
+        <div id="ready-prompt" class="ready-prompt hidden">
+          <span>CLICK TO</span> <span class="accent-green">START</span>
+        </div>
+
+        <!-- Tactical Booster Bar (Buy or use free token mid-run!) -->
+        <div id="booster-bar" class="booster-bar">
+          <button id="boost-ammo" class="booster-btn" type="button" aria-label="Add 2 extra bullets">
+            <span class="booster-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="#00f5d4"><path d="M9 3c1.5 0 2.5 2 2.5 4.5V19h-5V7.5C6.5 5 7.5 3 9 3zm6 0c1.5 0 2.5 2 2.5 4.5V19h-5V7.5C12.5 5 13.5 3 15 3z"/></svg>
+            </span>
+            <span class="booster-label">+2</span>
+            <span id="cost-ammo" class="booster-cost tabular">30</span>
+          </button>
+
+          <button id="boost-laser" class="booster-btn" type="button" aria-label="Activate laser sight">
+            <span class="booster-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ff5266" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
+            </span>
+            <span class="booster-label">LASER</span>
+            <span id="cost-laser" class="booster-cost tabular">40</span>
+          </button>
+
+          <button id="boost-slowmo" class="booster-btn" type="button" aria-label="Activate slow motion">
+            <span class="booster-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
+            </span>
+            <span class="booster-label">SLOW</span>
+            <span id="cost-slowmo" class="booster-cost tabular">50</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- TITLE SCREEN -->
+      <section id="screen-title" class="overlay-screen">
+        <div class="logo-wrap" aria-label="Bottle Shoot">
+          <svg viewBox="0 0 540 235" class="game-logo" role="img" aria-label="Bottle Shoot Logo">
+            <defs>
+              <linearGradient id="bottleGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#d8ff4f"/>
+                <stop offset="55%" stop-color="#87d814"/>
+                <stop offset="100%" stop-color="#48a300"/>
+              </linearGradient>
+              <linearGradient id="shootGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff05a"/>
+                <stop offset="55%" stop-color="#ffaa00"/>
+                <stop offset="100%" stop-color="#f26b00"/>
+              </linearGradient>
+              <linearGradient id="bulletGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ff5500" stop-opacity="0"/>
+                <stop offset="45%" stop-color="#ff8c00"/>
+                <stop offset="85%" stop-color="#ffdc4a"/>
+                <stop offset="100%" stop-color="#fff8d6"/>
+              </linearGradient>
+            </defs>
+            <g transform="skewX(-7) translate(16, 0)">
+              <text x="270" y="96" text-anchor="middle" font-family="Fredoka, Rubik, sans-serif" font-weight="900" font-size="108" fill="url(#bottleGrad)" stroke="#1d2c14" stroke-width="14" paint-order="stroke" letter-spacing="2">BOTTLE</text>
+              <circle cx="152" cy="40" r="6" fill="#222" stroke="#ddd" stroke-width="2"/>
+              <circle cx="430" cy="96" r="5.5" fill="#222" stroke="#ddd" stroke-width="1.8"/>
+            </g>
+            <g transform="skewX(-7) translate(18, 0)">
+              <text x="255" y="190" text-anchor="middle" font-family="Fredoka, Rubik, sans-serif" font-weight="900" font-size="104" fill="url(#shootGrad)" stroke="#2b1e08" stroke-width="14" paint-order="stroke" letter-spacing="3">SHOOT</text>
+            </g>
+            <g>
+              <path d="M55,146 L462,135 L462,163 L55,152 Z" fill="url(#bulletGrad)"/>
+              <path d="M446,133 L485,133 Q524,149 485,165 L446,165 Z" fill="#ffb703" stroke="#3a2000" stroke-width="3.5"/>
+              <path d="M454,139 L485,139 Q508,149 485,153 L454,153 Z" fill="#fff5b8" opacity="0.72"/>
+              <polygon points="348,186 359,205 341,203" fill="#ff9f1c"/>
+              <polygon points="392,192 406,210 384,212" fill="#ff7b00"/>
+              <polygon points="365,108 377,94 385,112" fill="#ffaa00"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="best-banner">
+          <span class="best-label">BEST:</span>
+          <span id="title-best" class="tabular">0</span>
+        </div>
+
+        <!-- Daily / Spin / Missions Quick Hub -->
+        <div class="reward-hub">
+          <button id="btn-open-daily" class="hub-chip" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="#ffd93b"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18" stroke="#6d4500" stroke-width="2"/><path d="M12 8c-2-4-6-4-6-1s4 1 6 1zm0 0c2-4 6-4 6-1s-4 1-6 1z" fill="#ff5e5b"/></svg>
+            <span>Daily</span>
+            <span id="dot-daily" class="notif-dot hidden"></span>
+          </button>
+
+          <button id="btn-open-spin" class="hub-chip" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6M12 12L6 18M3 12h18"/></svg>
+            <span>Spin</span>
+            <span id="dot-spin" class="notif-dot hidden"></span>
+          </button>
+
+          <button id="btn-open-missions" class="hub-chip" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#87e61a" stroke-width="2.4" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>
+            <span>Quests</span>
+            <span id="dot-missions" class="notif-dot hidden"></span>
+          </button>
+        </div>
+
+        <div class="mode-switch" role="tablist" aria-label="Game Mode">
+          <button id="mode-classic" class="mode-pill active" type="button" role="tab" aria-selected="true">Classic</button>
+          <button id="mode-battle" class="mode-pill" type="button" role="tab" aria-selected="false">Battle 59s</button>
+        </div>
+
+        <div class="title-buttons">
+          <button id="btn-play" class="circle-btn circle-btn-green btn-play-lg" type="button" aria-label="Play game">
+            <svg viewBox="0 0 24 24" width="52" height="52" fill="#f7ffea" style="margin-left:5px;">
+              <path d="M6 4.5v15a1.2 1.2 0 001.85 1.01l11.6-7.5a1.2 1.2 0 000-2.02L7.85 3.49A1.2 1.2 0 006 4.5z"/>
+            </svg>
+          </button>
+
+          <button id="btn-guns" class="circle-btn circle-btn-orange btn-guns-md" type="button" aria-label="Open gun armory">
+            <svg viewBox="0 0 64 44" width="48" height="36" fill="#fff">
+              <path transform="rotate(-18 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3D GUN ARMORY -->
+      <section id="screen-guns" class="overlay-screen hidden">
+        <div class="armory-panel">
+          <h2 class="armory-heading">3D ARSENAL</h2>
+
+          <div class="armory-carousel">
+            <button id="btn-gun-prev" class="circle-btn circle-btn-orange arrow-btn" type="button" aria-label="Previous gun">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 6 9 12 15 18"/>
+              </svg>
+            </button>
+
+            <div class="armory-card">
+              <div id="armory-ammo" class="armory-ammo"></div>
+              <canvas id="armory-gun-canvas" width="320" height="260"></canvas>
+              <div id="armory-gun-name" class="armory-gun-name">Silver Revolver</div>
+            </div>
+
+            <button id="btn-gun-next" class="circle-btn circle-btn-orange arrow-btn" type="button" aria-label="Next gun">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 6 15 12 9 18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div id="armory-stats" class="armory-stats tabular">AMMO 6 · SPEED FAST</div>
+
+          <button id="btn-unlock-gun" class="rect-btn rect-btn-blue" type="button">EQUIPPED</button>
+          <div id="armory-index-label" class="armory-index tabular">1 / 12</div>
+        </div>
+
+        <div class="armory-footer">
+          <button id="btn-armory-play" class="circle-btn circle-btn-green btn-play-md" type="button" aria-label="Play with selected gun">
+            <svg viewBox="0 0 24 24" width="44" height="44" fill="#f7ffea" style="margin-left:4px;">
+              <path d="M6 4.5v15a1.2 1.2 0 001.85 1.01l11.6-7.5a1.2 1.2 0 000-2.02L7.85 3.49A1.2 1.2 0 006 4.5z"/>
+            </svg>
+          </button>
+          <button id="btn-armory-home" class="circle-btn circle-btn-orange btn-home-md" type="button" aria-label="Back to home">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="#fff">
+              <path d="M12 3.2L3 10.6v9.8a1 1 0 001 1h5.8v-6.2h4.4v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- DAILY REWARDS MODAL -->
+      <section id="modal-daily" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Daily rewards">
+        <div class="modal-card modal-wide">
+          <h2 class="modal-title">DAILY BONUS</h2>
+          <p id="daily-subtitle" class="modal-sub">Keep your streak alive for bigger chests!</p>
+          <div id="daily-grid" class="daily-grid"></div>
+          <button id="btn-claim-daily" class="rect-btn rect-btn-buy" type="button">CLAIM REWARD</button>
+          <button class="text-close-btn" data-close-modal="modal-daily" type="button">Close</button>
+        </div>
+      </section>
+
+      <!-- LUCKY SPIN WHEEL MODAL -->
+      <section id="modal-spin" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Lucky spin wheel">
+        <div class="modal-card modal-wide">
+          <h2 class="modal-title">LUCKY WHEEL</h2>
+          <div class="wheel-wrap">
+            <div class="wheel-pointer" aria-hidden="true"></div>
+            <canvas id="spin-wheel-canvas" width="300" height="300"></canvas>
+          </div>
+          <button id="btn-spin-go" class="rect-btn rect-btn-buy" type="button">FREE SPIN</button>
+          <button class="text-close-btn" data-close-modal="modal-spin" type="button">Close</button>
+        </div>
+      </section>
+
+      <!-- DAILY MISSIONS / QUESTS MODAL -->
+      <section id="modal-missions" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Daily quests">
+        <div class="modal-card modal-wide">
+          <h2 class="modal-title">DAILY QUESTS</h2>
+          <div id="missions-list" class="missions-list"></div>
+          <button class="text-close-btn" data-close-modal="modal-missions" type="button">Close</button>
+        </div>
+      </section>
+
+      <!-- PAUSE MODAL -->
+      <section id="screen-paused" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game paused">
+        <div class="modal-card">
+          <h2 class="modal-title">PAUSED</h2>
+          <div class="modal-actions-row">
+            <button id="btn-resume" class="circle-btn circle-btn-green btn-modal-lg" type="button" aria-label="Resume game">
+              <svg viewBox="0 0 24 24" width="40" height="40" fill="#fff" style="margin-left:4px;">
+                <path d="M6 4.5v15a1.2 1.2 0 001.85 1.01l11.6-7.5a1.2 1.2 0 000-2.02L7.85 3.49A1.2 1.2 0 006 4.5z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="modal-actions-row">
+            <button id="btn-pause-restart" class="circle-btn circle-btn-orange btn-modal-sm" type="button" aria-label="Restart game">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/>
+              </svg>
+            </button>
+            <button id="btn-pause-home" class="circle-btn circle-btn-orange btn-modal-sm" type="button" aria-label="Home">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="#fff">
+                <path d="M12 3.2L3 10.6v9.8a1 1 0 001 1h5.8v-6.2h4.4v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER MODAL -->
+      <section id="screen-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game over">
+        <div class="modal-card">
+          <h2 id="gameover-title" class="modal-title">GAME OVER</h2>
+          <p id="gameover-reason" class="modal-reason">Out of bullets!</p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">SCORE</span>
+              <span id="over-score" class="stat-val tabular">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">BEST</span>
+              <span id="over-best" class="stat-val tabular">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">STAGE</span>
+              <span id="over-stage" class="stat-val tabular">1</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">COINS</span>
+              <span id="over-coins" class="stat-val tabular">+0</span>
+            </div>
+          </div>
+
+          <button id="btn-revive" class="rect-btn rect-btn-buy hidden" type="button">REVIVE +3 BULLETS · 45</button>
+
+          <div class="modal-actions-row">
+            <button id="btn-retry" class="circle-btn circle-btn-green btn-modal-lg" type="button" aria-label="Play again">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#f7ffea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/>
+              </svg>
+            </button>
+          </div>
+          <div class="modal-actions-row">
+            <button id="btn-over-guns" class="circle-btn circle-btn-orange btn-modal-sm" type="button" aria-label="Open armory">
+              <svg viewBox="0 0 64 44" width="34" height="26" fill="#fff">
+                <path transform="rotate(-18 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
+              </svg>
+            </button>
+            <button id="btn-over-home" class="circle-btn circle-btn-orange btn-modal-sm" type="button" aria-label="Home">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="#fff">
+                <path d="M12 3.2L3 10.6v9.8a1 1 0 001 1h5.8v-6.2h4.4v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

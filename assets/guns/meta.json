@@ -1,0 +1,98 @@
+{
+  "gun_0": {
+    "width": 512,
+    "height": 318,
+    "pivotX": 225,
+    "pivotY": 140,
+    "muzzleX": 504,
+    "muzzleY": 50
+  },
+  "gun_1": {
+    "width": 512,
+    "height": 334,
+    "pivotX": 225,
+    "pivotY": 147,
+    "muzzleX": 504,
+    "muzzleY": 48
+  },
+  "gun_2": {
+    "width": 512,
+    "height": 375,
+    "pivotX": 225,
+    "pivotY": 165,
+    "muzzleX": 503,
+    "muzzleY": 73
+  },
+  "gun_3": {
+    "width": 512,
+    "height": 241,
+    "pivotX": 225,
+    "pivotY": 106,
+    "muzzleX": 500,
+    "muzzleY": 37
+  },
+  "gun_4": {
+    "width": 512,
+    "height": 307,
+    "pivotX": 225,
+    "pivotY": 135,
+    "muzzleX": 500,
+    "muzzleY": 64
+  },
+  "gun_5": {
+    "width": 512,
+    "height": 298,
+    "pivotX": 225,
+    "pivotY": 131,
+    "muzzleX": 505,
+    "muzzleY": 50
+  },
+  "gun_6": {
+    "width": 512,
+    "height": 206,
+    "pivotX": 225,
+    "pivotY": 90,
+    "muzzleX": 500,
+    "muzzleY": 81
+  },
+  "gun_8": {
+    "width": 512,
+    "height": 376,
+    "pivotX": 225,
+    "pivotY": 165,
+    "muzzleX": 503,
+    "muzzleY": 79
+  },
+  "gun_9": {
+    "width": 512,
+    "height": 219,
+    "pivotX": 225,
+    "pivotY": 96,
+    "muzzleX": 504,
+    "muzzleY": 32
+  },
+  "gun_10": {
+    "width": 512,
+    "height": 225,
+    "pivotX": 225,
+    "pivotY": 99,
+    "muzzleX": 500,
+    "muzzleY": 73
+  },
+  "gun_11": {
+    "width": 512,
+    "height": 262,
+    "pivotX": 225,
+    "pivotY": 115,
+    "muzzleX": 505,
+    "muzzleY": 44
+  },
+  "gun_7": {
+    "width": 405,
+    "height": 206,
+    "pivotX": 178,
+    "pivotY": 90,
+    "muzzleX": 393,
+    "muzzleY": 81
+  }
+}
