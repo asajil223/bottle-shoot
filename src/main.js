@@ -129,6 +129,8 @@ const el = {
   overBest: document.getElementById('over-best'),
   overStage: document.getElementById('over-stage'),
   overCoins: document.getElementById('over-coins'),
+  btnDoubleCoins: document.getElementById('btn-double-coins'),
+  btnDoubleCoinsLabel: document.getElementById('btn-double-coins-label'),
   btnRevive: document.getElementById('btn-revive'),
   btnReviveLabel: document.getElementById('btn-revive-label'),
   btnReviveBadge: document.getElementById('btn-revive-badge'),
@@ -223,6 +225,8 @@ window.__BOTTLE_SHOOT__ = {
     bestScore: save.bestScore,
     battleBest: save.battleBest,
     coins: save.coins,
+    pendingRunCoins: engine.pendingRunCoins,
+    runCoins: engine.runCoins,
     playerLevel: save.playerLevel,
     xp: save.xp,
     ammo: engine.ammo,
@@ -533,6 +537,19 @@ function syncGameOver() {
   el.overBest.textContent = String(engine.mode === 'battle' ? save.battleBest : save.bestScore);
   el.overStage.textContent = String(engine.stage);
   el.overCoins.textContent = engine.mode === 'battle' ? '—' : `+${engine.runCoins}`;
+
+  const canDouble = engine.mode === 'classic' && engine.pendingRunCoins > 0 && !engine.runCoinsSettled;
+  const alreadyDoubled = engine.mode === 'classic' && engine.runCoinsSettled && engine.runCoins > 0;
+  if (el.btnDoubleCoins) {
+    el.btnDoubleCoins.classList.toggle('hidden', !canDouble && !alreadyDoubled);
+    el.btnDoubleCoins.classList.toggle('claimed', alreadyDoubled);
+    el.btnDoubleCoins.disabled = alreadyDoubled;
+    if (canDouble) {
+      el.btnDoubleCoinsLabel.textContent = `WATCH AD · 2X (+${engine.pendingRunCoins * 2})`;
+    } else if (alreadyDoubled) {
+      el.btnDoubleCoinsLabel.textContent = `2X SAVED · +${engine.runCoins}`;
+    }
+  }
 
   const st = engine.getReviveStatus();
   el.btnRevive.classList.toggle('hidden', !st.available);
@@ -989,8 +1006,54 @@ function runWheelSpin(viaAd = false) {
 
 if (el.btnNavHome) el.btnNavHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
 if (el.btnArmoryPlay) el.btnArmoryPlay.addEventListener('click', () => unlockAndPlay(engine.mode));
-el.btnRetry.addEventListener('click', () => unlockAndPlay(engine.mode));
-el.btnPauseRestart.addEventListener('click', () => unlockAndPlay(engine.mode));
+function settlePendingCoinsIfNeeded(sourceEl = null) {
+  if (engine.pendingRunCoins > 0 && !engine.runCoinsSettled) {
+    const before = save.coins;
+    const res = engine.claimRunCoins({ doubled: false });
+    if (res.ok && sourceEl) {
+      spawnFlyingCoins(sourceEl, res.amount, before);
+    }
+  }
+}
+
+el.btnRetry.addEventListener('click', (e) => {
+  e.stopPropagation();
+  settlePendingCoinsIfNeeded(el.overCoins);
+  unlockAndPlay(engine.mode);
+});
+el.btnPauseRestart.addEventListener('click', () => {
+  settlePendingCoinsIfNeeded();
+  unlockAndPlay(engine.mode);
+});
+if (el.btnDoubleCoins) {
+  el.btnDoubleCoins.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sound.unlock();
+    if (engine.pendingRunCoins <= 0 || engine.runCoinsSettled) return;
+    playRewardedAd({
+      title: 'Double Run Coins (2X)',
+      note: `Watch a short ad to save 2X coins (+${engine.pendingRunCoins * 2}) straight to your bank!`,
+      claimLabel: `CLAIM +${engine.pendingRunCoins * 2} COINS`,
+      onReward: () => {
+        const before = save.coins;
+        const res = engine.claimRunCoins({ doubled: true });
+        if (res.ok) {
+          if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+          persistSave(save);
+          spawnFlyingCoins(el.btnDoubleCoins, res.amount, before);
+        }
+        syncGameOver();
+      },
+    });
+  });
+}
+el.screenGameover.addEventListener('click', (e) => {
+  if (engine.screen !== SCREENS.GAMEOVER) return;
+  if (e.target.closest('button')) return;
+  if (!el.modalAdPlayer.classList.contains('hidden')) return;
+  settlePendingCoinsIfNeeded(el.overCoins);
+  unlockAndPlay(engine.mode);
+});
 el.btnRevive.addEventListener('click', () => {
   sound.unlock();
   const st = engine.getReviveStatus();
@@ -1015,10 +1078,10 @@ el.modeClassic.addEventListener('click', () => { sound.unlock(); sound.play('tou
 el.modeBattle.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); engine.selectMode('battle'); syncTitleBest(); });
 
 el.btnGuns.addEventListener('click', () => { sound.unlock(); closeDockedModals(); engine.openArmory(); });
-el.btnOverGuns.addEventListener('click', () => { sound.unlock(); closeDockedModals(); engine.openArmory(); });
+if (el.btnOverGuns) el.btnOverGuns.addEventListener('click', (e) => { e.stopPropagation(); sound.unlock(); settlePendingCoinsIfNeeded(el.overCoins); closeDockedModals(); engine.openArmory(); });
 if (el.btnArmoryHome) el.btnArmoryHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
-el.btnPauseHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
-el.btnOverHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
+el.btnPauseHome.addEventListener('click', () => { sound.play('touch-new'); settlePendingCoinsIfNeeded(); closeDockedModals(); engine.openTitle(); });
+el.btnOverHome.addEventListener('click', (e) => { e.stopPropagation(); sound.play('touch-new'); settlePendingCoinsIfNeeded(el.overCoins); closeDockedModals(); engine.openTitle(); });
 
 function handleArmoryPrimaryAction() {
   sound.unlock();

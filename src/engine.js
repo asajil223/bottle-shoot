@@ -55,6 +55,8 @@ export class BottleShootEngine {
     this.themeId = 0;
     this.score = 0;
     this.runCoins = 0;
+    this.pendingRunCoins = 0;
+    this.runCoinsSettled = false;
     this.scorePower = 1; // Streak multiplier counter (1..10)
     this.shotsFired = 0;
     this.shotsHit = 0;
@@ -497,6 +499,8 @@ export class BottleShootEngine {
     this.stage = 1;
     this.score = 0;
     this.runCoins = 0;
+    this.pendingRunCoins = 0;
+    this.runCoinsSettled = false;
     this.scorePower = 1;
     this.shotsFired = 0;
     this.shotsHit = 0;
@@ -1103,10 +1107,30 @@ export class BottleShootEngine {
 
   _awardCoins(target, amount) {
     if (this.mode !== 'classic') return;
-    this.save.coins += amount;
     this.runCoins += amount;
-    this.onEvent({ type: 'save' });
+    this.pendingRunCoins += amount;
+    this.runCoinsSettled = false;
     this.onEvent({ type: 'coin_earned', amount, streak: this.scorePower, x: target.x, y: target.y });
+  }
+
+  claimRunCoins({ doubled = false } = {}) {
+    if (this.runCoinsSettled || this.pendingRunCoins <= 0) {
+      return { ok: false, amount: 0, doubled: false };
+    }
+    const base = this.pendingRunCoins;
+    const amount = doubled ? base * 2 : base;
+    this.save.coins += amount;
+    this.pendingRunCoins = 0;
+    this.runCoinsSettled = true;
+    if (doubled) {
+      this.runCoins = amount;
+      this.onEvent({ type: 'sound', cue: 'stage-clear' });
+      this.onEvent({ type: 'toast', text: `2X BONUS! +${amount} Coins Saved` });
+    } else {
+      this.onEvent({ type: 'toast', text: `+${amount} Coins Saved` });
+    }
+    this.onEvent({ type: 'save' });
+    return { ok: true, amount, base, doubled };
   }
 
   _triggerGameOver(reason) {

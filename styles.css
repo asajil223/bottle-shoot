@@ -1168,6 +1168,39 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   color: #fff;
 }
 
+.btn-double-coins {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 3px solid #5e2c00;
+  background: linear-gradient(180deg, #ffe047, #f59e0b);
+  color: #3b1c00;
+  font-family: "Fredoka", "Rubik", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #7a3c00, 0 8px 16px rgba(0, 0, 0, 0.22);
+  transition: transform 120ms var(--ease-out), filter 120ms ease;
+}
+.btn-double-coins:active { transform: translateY(2px) scale(0.98); }
+.btn-double-coins.claimed {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: #10b981;
+  color: #a7f3d0;
+  box-shadow: none;
+  cursor: default;
+}
+
+.go-btn-single {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+}
 .go-btn-pair {
   width: 100%;
   display: grid;

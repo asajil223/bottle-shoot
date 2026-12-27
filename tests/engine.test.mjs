@@ -323,7 +323,12 @@ test('gold bonus bottle grants +12 coins and +3 score; ammo bottle grants +2 bul
   eng.fire();
   for (let i = 0; i < 15; i++) eng.step(1 / 60);
   assert.equal(eng.score, 3);
-  assert.ok(save.coins >= 12);
+  assert.ok(eng.pendingRunCoins >= 12);
+  assert.equal(save.coins, 0); // held pending until claimed or 2X ad on Game Over!
+  const doubled = eng.claimRunCoins({ doubled: true });
+  assert.equal(doubled.ok, true);
+  assert.equal(save.coins, doubled.base * 2);
+  assert.equal(eng.pendingRunCoins, 0);
 
   eng.fireCooldownTimer = 0;
   eng.gunAngleDeg = 90; // aim straight DOWN at ammo bottle
