@@ -1060,8 +1060,8 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 }
 .text-replay-btn:active { opacity: 0.65; }
 
-/* ---------- Game Over Card (Cohesive Arcade Theme) ---------- */
-.gameover-card {
+/* ---------- Game Over Card (Cohesive Arcade Theme — overrides .modal-card) ---------- */
+#screen-gameover .gameover-card {
   width: 90%;
   background: linear-gradient(180deg, #0d4b73 0%, #093452 100%);
   border: 3.5px solid #ffd13b;
@@ -1076,11 +1076,11 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   align-items: center;
   gap: 3px;
 }
-.gameover-title {
+#screen-gameover .gameover-title {
   color: #ffe047;
   text-shadow: 0 3px 0 #1b242c;
 }
-.gameover-card .modal-reason {
+#screen-gameover .modal-reason {
   margin: 0;
   color: #ff99a4;
   font-size: 13px;
