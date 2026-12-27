@@ -121,6 +121,12 @@ export const SPIN_PRIZES = Object.freeze([
 
 export const SPIN_COST = 35;
 
+export const AMMO_COIN_LIMIT_PER_STAGE = 2;
+
+export function getReviveAdsRequired(score = 0, stage = 1) {
+  return score >= 25 || stage >= 50 ? 2 : 1;
+}
+
 export const BOOSTERS = Object.freeze({
   ammo: { id: 'ammo', name: '+2 Bullets', price: 30, desc: 'Instant extra rounds mid-stage' },
   laser: { id: 'laser', name: 'Laser Sight', price: 40, desc: 'Full precision aim beam for stage' },
@@ -166,11 +172,58 @@ export function getRankTitle(level) {
 }
 
 export const MISSION_TEMPLATES = Object.freeze([
-  { id: 'm_bottles', label: 'Shatter 12 bottles', metric: 'bottles', target: 12, reward: 40 },
-  { id: 'm_stage', label: 'Reach Stage 5', metric: 'bestStage', target: 5, reward: 55 },
-  { id: 'm_streak', label: 'Hit a 4x combo streak', metric: 'bestStreak', target: 4, reward: 45 },
-  { id: 'm_boss', label: 'Crack a multi-hit target', metric: 'bossKills', target: 1, reward: 60 },
+  { id: 'm_bottles', label: 'Shatter {n} bottles', metric: 'bottles', base: 10, step: 4, reward: 40, rewardStep: 15 },
+  { id: 'm_stage', label: 'Reach Stage {n}', metric: 'bestStage', base: 4, step: 2, reward: 55, rewardStep: 20 },
+  { id: 'm_streak', label: 'Hit a {n}x combo streak', metric: 'bestStreak', base: 4, step: 1, reward: 45, rewardStep: 15 },
+  { id: 'm_boss', label: 'Crack {n} multi-hit {targetWord}', metric: 'bossKills', base: 1, step: 1, reward: 60, rewardStep: 25 },
+  { id: 'm_gold', label: 'Smash {n} golden {bottleWord}', metric: 'goldHits', base: 1, step: 1, reward: 50, rewardStep: 20 },
+  { id: 'm_clear', label: 'Clear {n} stages', metric: 'stagesCleared', base: 3, step: 2, reward: 45, rewardStep: 15 },
+  { id: 'm_bottles_pro', label: 'Break {n} bottles today', metric: 'bottles', base: 18, step: 6, reward: 65, rewardStep: 20 },
+  { id: 'm_streak_pro', label: 'Chain a {n}x fire streak', metric: 'bestStreak', base: 5, step: 1, reward: 60, rewardStep: 20 },
+  { id: 'm_clear_pro', label: 'Sweep {n} waves', metric: 'stagesCleared', base: 5, step: 2, reward: 70, rewardStep: 25 },
+  { id: 'm_stage_pro', label: 'Push to Stage {n}', metric: 'bestStage', base: 6, step: 3, reward: 75, rewardStep: 25 },
 ]);
+
+function hashDateKey(dateKey = '') {
+  let h = 2166136261;
+  const s = String(dateKey);
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function buildDailyMissions(dateKey, bestScore = 0, playerLevel = 1) {
+  const tierBoost = Math.min(3, Math.floor((bestScore || 0) / 25) + Math.floor((Math.max(1, playerLevel || 1) - 1) / 3));
+  let seed = hashDateKey(dateKey || 'default');
+  const pool = [...MISSION_TEMPLATES];
+  const picked = [];
+  const usedMetrics = new Set();
+
+  while (picked.length < 4 && pool.length > 0) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const idx = seed % pool.length;
+    const [cand] = pool.splice(idx, 1);
+    if (usedMetrics.has(cand.metric) && pool.some((p) => !usedMetrics.has(p.metric))) {
+      continue;
+    }
+    usedMetrics.add(cand.metric);
+    const target = cand.base + cand.step * tierBoost;
+    const reward = cand.reward + cand.rewardStep * tierBoost;
+    picked.push({
+      id: cand.id,
+      metric: cand.metric,
+      target,
+      reward,
+      label: cand.label
+        .replace('{n}', String(target))
+        .replace('{bottleWord}', target === 1 ? 'bottle' : 'bottles')
+        .replace('{targetWord}', target === 1 ? 'target' : 'targets'),
+    });
+  }
+  return picked;
+}
 
 export const ACHIEVEMENTS = Object.freeze([
   { id: 'first_shot', name: 'First Crack', desc: 'Shatter your first bottle', reward: 20 },

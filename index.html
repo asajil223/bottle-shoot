@@ -195,36 +195,6 @@
           <button id="mode-classic" class="mode-pill active" type="button" role="tab" aria-selected="true">Classic</button>
           <button id="mode-battle" class="mode-pill" type="button" role="tab" aria-selected="false">Battle 59s</button>
         </div>
-
-        <!-- 3-Button Bottom Navigation Bar: Inventory | PLAY | Shop -->
-        <nav class="bottom-nav" aria-label="Main navigation">
-          <button id="btn-nav-inventory" class="nav-side-btn" type="button" aria-label="Open Inventory and Quests">
-            <span class="nav-icon-circle nav-blue">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="7" width="16" height="13" rx="3"/>
-                <path d="M9 7V5a3 3 0 016 0v2M9 12h6"/>
-              </svg>
-              <span id="dot-nav-inv" class="notif-dot hidden"></span>
-            </span>
-            <span class="nav-label">Inventory</span>
-          </button>
-
-          <button id="btn-play" class="circle-btn circle-btn-green btn-play-dock" type="button" aria-label="Play game">
-            <svg viewBox="0 0 24 24" width="46" height="46" fill="#f7ffea" style="margin-left:5px;">
-              <path d="M6 4.5v15a1.2 1.2 0 001.85 1.01l11.6-7.5a1.2 1.2 0 000-2.02L7.85 3.49A1.2 1.2 0 006 4.5z"/>
-            </svg>
-          </button>
-
-          <button id="btn-guns" class="nav-side-btn" type="button" aria-label="Open Shop and Weapons">
-            <span class="nav-icon-circle nav-orange">
-              <svg viewBox="0 0 64 44" width="28" height="20" fill="#fff">
-                <path transform="rotate(-14 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
-              </svg>
-              <span id="dot-nav-shop" class="notif-dot hidden"></span>
-            </span>
-            <span class="nav-label">Shop</span>
-          </button>
-        </nav>
       </section>
 
       <!-- 3D GUN ARMORY / SHOP -->
@@ -261,24 +231,41 @@
           <button id="btn-unlock-gun" class="rect-btn rect-btn-blue" type="button">EQUIPPED</button>
           <div id="armory-index-label" class="armory-index tabular">1 / 12</div>
         </div>
-
-        <div class="armory-footer">
-          <button id="btn-armory-play" class="circle-btn circle-btn-green btn-play-md" type="button" aria-label="Play with selected gun">
-            <svg viewBox="0 0 24 24" width="44" height="44" fill="#f7ffea" style="margin-left:4px;">
-              <path d="M6 4.5v15a1.2 1.2 0 001.85 1.01l11.6-7.5a1.2 1.2 0 000-2.02L7.85 3.49A1.2 1.2 0 006 4.5z"/>
-            </svg>
-          </button>
-          <button id="btn-armory-home" class="circle-btn circle-btn-orange btn-home-md" type="button" aria-label="Back to home">
-            <svg viewBox="0 0 24 24" width="34" height="34" fill="#fff">
-              <path d="M12 3.2L3 10.6v9.8a1 1 0 001 1h5.8v-6.2h4.4v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/>
-            </svg>
-          </button>
-        </div>
       </section>
 
-      <!-- DAILY REWARDS MODAL -->
-      <section id="modal-daily" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Daily rewards">
-        <div class="modal-card modal-wide">
+      <!-- PERSISTENT 3-BUTTON BOTTOM NAVIGATION DOCK (Home / Shop / Inventory / Daily / Spin / Quests / Coin Store) -->
+      <nav id="bottom-nav" class="bottom-nav" aria-label="Main navigation">
+        <button id="btn-nav-inventory" class="nav-side-btn" type="button" aria-label="Open Inventory and Quests">
+          <span class="nav-icon-circle nav-blue">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="7" width="16" height="13" rx="3"/>
+              <path d="M9 7V5a3 3 0 016 0v2M9 12h6"/>
+            </svg>
+            <span id="dot-nav-inv" class="notif-dot hidden"></span>
+          </span>
+          <span class="nav-label">Inventory</span>
+        </button>
+
+        <button id="btn-play" class="circle-btn circle-btn-green btn-play-dock" type="button" aria-label="Play game">
+          <svg viewBox="0 0 24 24" width="46" height="46" fill="#f7ffea" style="margin-left:5px;">
+            <path d="M6 4.5v15a1.2 1.2 0 001.85 1.01l11.6-7.5a1.2 1.2 0 000-2.02L7.85 3.49A1.2 1.2 0 006 4.5z"/>
+          </svg>
+        </button>
+
+        <button id="btn-guns" class="nav-side-btn" type="button" aria-label="Open Shop and Weapons">
+          <span class="nav-icon-circle nav-orange">
+            <svg viewBox="0 0 64 44" width="28" height="20" fill="#fff">
+              <path transform="rotate(-14 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
+            </svg>
+            <span id="dot-nav-shop" class="notif-dot hidden"></span>
+          </span>
+          <span class="nav-label">Shop</span>
+        </button>
+      </nav>
+
+      <!-- DAILY REWARDS MODAL (Docked between crisp top bar & bottom nav) -->
+      <section id="modal-daily" class="modal-backdrop modal-docked hidden" role="dialog" aria-modal="true" aria-label="Daily rewards">
+        <div class="modal-card modal-wide modal-scroll">
           <h2 class="modal-title">DAILY BONUS</h2>
           <p id="daily-subtitle" class="modal-sub">Keep your streak alive for bigger chests!</p>
           <div id="daily-grid" class="daily-grid"></div>
@@ -287,9 +274,9 @@
         </div>
       </section>
 
-      <!-- LUCKY SPIN WHEEL MODAL -->
-      <section id="modal-spin" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Lucky spin wheel">
-        <div class="modal-card modal-wide">
+      <!-- LUCKY SPIN WHEEL MODAL (Docked between crisp top bar & bottom nav) -->
+      <section id="modal-spin" class="modal-backdrop modal-docked hidden" role="dialog" aria-modal="true" aria-label="Lucky spin wheel">
+        <div class="modal-card modal-wide modal-scroll">
           <h2 class="modal-title">LUCKY WHEEL</h2>
           <div class="wheel-wrap">
             <div class="wheel-pointer" aria-hidden="true"></div>
@@ -300,17 +287,18 @@
         </div>
       </section>
 
-      <!-- DAILY MISSIONS / QUESTS MODAL -->
-      <section id="modal-missions" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Daily quests">
-        <div class="modal-card modal-wide">
+      <!-- DAILY MISSIONS / QUESTS MODAL (Docked between crisp top bar & bottom nav) -->
+      <section id="modal-missions" class="modal-backdrop modal-docked hidden" role="dialog" aria-modal="true" aria-label="Daily quests">
+        <div class="modal-card modal-wide modal-scroll">
           <h2 class="modal-title">DAILY QUESTS</h2>
+          <p id="missions-sub" class="modal-sub">Fresh quests daily · Scaled to your rank</p>
           <div id="missions-list" class="missions-list"></div>
           <button class="text-close-btn" data-close-modal="modal-missions" type="button">Close</button>
         </div>
       </section>
 
-      <!-- INVENTORY & QUESTS MODAL -->
-      <section id="modal-inventory" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Inventory and Quests">
+      <!-- INVENTORY & QUESTS MODAL (Docked between crisp top bar & bottom nav) -->
+      <section id="modal-inventory" class="modal-backdrop modal-docked hidden" role="dialog" aria-modal="true" aria-label="Inventory and Quests">
         <div class="modal-card modal-wide modal-scroll">
           <h2 class="modal-title">INVENTORY</h2>
           <div class="shop-tabs" role="tablist" aria-label="Inventory tabs">
@@ -334,7 +322,7 @@
       </section>
 
       <!-- COIN STORE (AdMob Rewarded Ads + Bundles) -->
-      <section id="modal-coins" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Coin Store">
+      <section id="modal-coins" class="modal-backdrop modal-docked hidden" role="dialog" aria-modal="true" aria-label="Coin Store">
         <div class="modal-card modal-wide modal-scroll">
           <h2 class="modal-title">COIN STORE</h2>
           <div class="ad-reward-card">
@@ -357,17 +345,17 @@
         </div>
       </section>
 
-      <!-- SIMULATED ADMOB REWARDED VIDEO OVERLAY -->
-      <section id="modal-ad-player" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Rewarded video ad preview">
+      <!-- SIMULATED ADMOB REWARDED VIDEO OVERLAY (Top bar stays sharp & unblurred!) -->
+      <section id="modal-ad-player" class="modal-backdrop modal-ad-overlay hidden" role="dialog" aria-modal="true" aria-label="Rewarded video ad preview">
         <div class="modal-card ad-player-card">
           <span class="ad-preview-tag">ADMOB PREVIEW</span>
-          <h3 class="ad-player-title">Rewarded Video Playing</h3>
-          <p class="ad-player-note">Real native AdMob SDK runs 30–40s ads when wrapped for Android/iOS.</p>
+          <h3 id="ad-player-title" class="ad-player-title">Rewarded Video Playing</h3>
+          <p id="ad-player-note" class="ad-player-note">Real native AdMob SDK runs 30–40s ads when wrapped for Android/iOS.</p>
           <div class="ad-countdown-ring">
             <span id="ad-countdown-num" class="tabular">5</span>
           </div>
           <div class="ad-progress-track"><div id="ad-progress-fill" class="ad-progress-fill"></div></div>
-          <button id="btn-ad-claim" class="rect-btn rect-btn-buy hidden" type="button">CLAIM +150 COINS</button>
+          <button id="btn-ad-claim" class="rect-btn rect-btn-buy hidden" type="button">CLAIM REWARD</button>
         </div>
       </section>
 
@@ -422,18 +410,17 @@
             </div>
           </div>
 
-          <button id="btn-revive" class="rect-btn rect-btn-buy hidden" type="button">REVIVE +3 BULLETS · 45</button>
+          <button id="btn-revive" class="rect-btn btn-revive-hero hidden" type="button">
+            <span class="ad-play-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5 4a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2H5zm5 4.2l6.2 3.8L10 15.8V8.2z"/></svg>
+            </span>
+            <span id="btn-revive-label" class="revive-label">WATCH AD · REVIVE +3</span>
+            <span id="btn-revive-badge" class="ad-mult-badge hidden">2x</span>
+          </button>
 
           <div class="modal-actions-row">
-            <button id="btn-retry" class="circle-btn circle-btn-green btn-modal-lg" type="button" aria-label="Play again">
-              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#f7ffea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/>
-              </svg>
-            </button>
-          </div>
-          <div class="modal-actions-row">
-            <button id="btn-over-guns" class="circle-btn circle-btn-orange btn-modal-sm" type="button" aria-label="Open armory">
-              <svg viewBox="0 0 64 44" width="34" height="26" fill="#fff">
+            <button id="btn-over-guns" class="circle-btn circle-btn-orange btn-modal-sm" type="button" aria-label="Open shop">
+              <svg viewBox="0 0 64 44" width="32" height="24" fill="#fff">
                 <path transform="rotate(-18 32 22)" d="M7 11h45v9H34l-3 5H21l-4 15H8l5-17H7V11zm45 0h6v4h-6z"/>
               </svg>
             </button>
@@ -443,6 +430,8 @@
               </svg>
             </button>
           </div>
+
+          <button id="btn-retry" class="text-replay-btn" type="button" aria-label="Replay">Replay</button>
         </div>
       </section>
     </div>

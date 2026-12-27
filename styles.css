@@ -78,7 +78,7 @@ html, body {
   padding: 7px 16px;
   border-radius: 999px;
   white-space: nowrap;
-  z-index: 60;
+  z-index: 110;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
   pointer-events: none;
   animation: bannerPop 220ms var(--ease-spring);
@@ -94,7 +94,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  z-index: 30;
+  z-index: 60;
   pointer-events: none;
 }
 
@@ -239,9 +239,13 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 15% 0 5%;
+  padding: 15% 0 18.5%;
   z-index: 20;
   pointer-events: none;
+}
+
+#screen-title {
+  padding-bottom: 26%;
 }
 
 .overlay-screen button,
@@ -254,17 +258,17 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 
 .best-banner {
   width: 100%;
-  background: rgba(15, 76, 102, 0.56);
-  padding: clamp(6px, 1.3vh, 12px) 0;
+  background: transparent;
+  padding: clamp(2px, 0.5vh, 6px) 0;
   display: flex;
   justify-content: center;
   align-items: baseline;
   gap: 10px;
   font-family: "Fredoka", "Rubik", sans-serif;
   font-weight: 700;
-  font-size: clamp(24px, 4.4vh, 38px);
+  font-size: clamp(26px, 4.6vh, 40px);
   color: #fff;
-  text-shadow: 0 3px 0 #142c3b;
+  text-shadow: 0 3px 0 #142c3b, 0 6px 14px rgba(0, 0, 0, 0.3);
 }
 
 /* ---------- Daily / Spin / Quests Top Strip ---------- */
@@ -308,21 +312,32 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   border: 1.5px solid #163d00;
 }
 
-/* ---------- 3-Button Bottom Navigation Dock ---------- */
+/* ---------- Persistent 3-Button Bottom Navigation Dock ---------- */
 .bottom-nav {
+  position: absolute;
+  left: 50%;
+  bottom: 1.8%;
+  transform: translateX(-50%);
   width: 92%;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  margin-bottom: 1%;
   border-radius: 26px;
-  background: rgba(10, 38, 56, 0.68);
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+  background: rgba(10, 38, 56, 0.80);
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
   pointer-events: auto;
+  z-index: 55;
+}
+
+.nav-side-btn.active .nav-icon-circle {
+  box-shadow: 0 0 0 3px #ffe047, 0 6px 14px rgba(0, 0, 0, 0.32);
+  transform: translateY(-2px);
+}
+.nav-side-btn.active .nav-label {
+  color: #ffe047;
 }
 
 .nav-side-btn {
@@ -371,7 +386,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 90;
+  z-index: 100;
   overflow: hidden;
 }
 .fly-coin {
@@ -409,7 +424,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 
-.modal-scroll { max-height: 86%; overflow-y: auto; }
+.modal-scroll-old { max-height: 86%; overflow-y: auto; }
 .inv-pane { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .inv-stats { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .inv-stats .stat-box { padding: 6px 4px; }
@@ -551,7 +566,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   border-radius: 999px;
   background: rgba(12, 42, 60, 0.58);
   border: 2px solid rgba(255, 255, 255, 0.26);
-  margin-bottom: 14px;
+  margin-bottom: 6px;
 }
 
 .mode-pill {
@@ -835,6 +850,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   border-radius: 999px;
 }
 .booster-cost.free { background: #10b981; color: #fff; }
+.booster-cost.ad { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff; letter-spacing: 0.03em; }
 
 /* ---------- 3D Gun Armory ---------- */
 .armory-panel {
@@ -897,17 +913,100 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 .btn-play-md { width: clamp(74px, 11.4vh, 98px); height: clamp(74px, 11.4vh, 98px); }
 .btn-home-md { width: clamp(60px, 9.2vh, 80px); height: clamp(60px, 9.2vh, 80px); }
 
-/* ---------- Modals ---------- */
+/* ---------- Modals (No Full-Screen Blur — Crisp Top Bar & Dock Stay Sharp!) ---------- */
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(8, 26, 38, 0.64);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 26, 38, 0.46);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 40;
-  padding: 16px;
+  padding: 74px 14px 20px;
+}
+.modal-backdrop.modal-docked {
+  background: rgba(8, 26, 38, 0.24);
+  padding: 72px 12px 128px;
+}
+.modal-backdrop.modal-ad-overlay {
+  background: rgba(8, 26, 38, 0.56);
+  z-index: 58;
+  padding: 78px 16px 24px;
+}
+
+.modal-scroll { max-height: 100%; overflow-y: auto; }
+
+/* ---------- Ad-First Game Over Revive Hierarchy ---------- */
+.btn-revive-hero {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: clamp(13px, 2vh, 17px) 16px;
+  font-size: clamp(15px, 2.3vh, 19px);
+  background: linear-gradient(180deg, #9de535, #479e08);
+  border: 3.5px solid #163d00;
+  box-shadow: 0 6px 0 #163d00, 0 12px 24px rgba(0, 0, 0, 0.26);
+  position: relative;
+  animation: revivePulse 1.6s ease-in-out infinite;
+}
+.btn-revive-hero:active {
+  animation: none;
+  transform: translateY(3px) scale(0.98);
+}
+.ad-play-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.revive-label {
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.ad-mult-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #ffd13b, #e67600);
+  color: #3b1d00;
+  font-family: "Rubik", sans-serif;
+  font-weight: 900;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1.5px solid #4a2200;
+  text-shadow: none;
+}
+
+.text-replay-btn {
+  background: none;
+  border: none;
+  color: #4f738a;
+  font-family: "Rubik", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 2px 12px 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 140ms var(--ease-out);
+}
+.text-replay-btn:active { opacity: 0.65; }
+
+.spin-ad-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+@keyframes revivePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
 }
 
 .modal-card {

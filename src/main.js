@@ -8,8 +8,6 @@ import {
   COIN_PACKS,
   DAILY_REWARDS,
   GUNS,
-  REVIVE_COST,
-  SPIN_COST,
   SPIN_PRIZES,
   getRankTitle,
   xpForLevel,
@@ -52,6 +50,9 @@ const el = {
   modalInventory: document.getElementById('modal-inventory'),
   modalCoins: document.getElementById('modal-coins'),
   modalAdPlayer: document.getElementById('modal-ad-player'),
+  adPlayerTitle: document.getElementById('ad-player-title'),
+  adPlayerNote: document.getElementById('ad-player-note'),
+  bottomNav: document.getElementById('bottom-nav'),
   dotNavInv: document.getElementById('dot-nav-inv'),
   btnNavInventory: document.getElementById('btn-nav-inventory'),
   tabShopGuns: document.getElementById('tab-shop-guns'),
@@ -129,6 +130,8 @@ const el = {
   overStage: document.getElementById('over-stage'),
   overCoins: document.getElementById('over-coins'),
   btnRevive: document.getElementById('btn-revive'),
+  btnReviveLabel: document.getElementById('btn-revive-label'),
+  btnReviveBadge: document.getElementById('btn-revive-badge'),
   btnRetry: document.getElementById('btn-retry'),
   btnOverGuns: document.getElementById('btn-over-guns'),
   btnOverHome: document.getElementById('btn-over-home'),
@@ -237,6 +240,11 @@ window.__BOTTLE_SHOOT__ = {
     tier: engine.difficultyTier,
     modifiers: engine.activeModifiers.map((m) => m.label),
     battleTimer: engine.battleTimer,
+    ammoBooster: engine.getAmmoBoosterState(),
+    reviveStatus: engine.getReviveStatus(),
+    canFreeSpin: engine.canFreeSpin(),
+    missions: engine.getMissionList().map((m) => ({ id: m.id, metric: m.metric, target: m.target, reward: m.reward, label: m.label })),
+    adsWatchedToday: save.adsWatchedToday || 0,
     tokens: { ...save.tokens },
     targets: engine.targets.map((t) => ({ type: t.type, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, alive: t.alive, dir: t.dir, ghost: t.ghost })),
   }),
@@ -372,18 +380,30 @@ function spawnFlyingCoins(sourceEl, amount = 25, prevCoins = save.coins - amount
 }
 
 function syncBoosters() {
+  const ammoState = engine.getAmmoBoosterState();
+  if (ammoState.mode === 'token') {
+    el.costAmmo.textContent = `x${ammoState.owned}`;
+    el.costAmmo.className = 'booster-cost free';
+  } else if (ammoState.mode === 'coin') {
+    el.costAmmo.textContent = `${ammoState.price}`;
+    el.costAmmo.className = 'booster-cost tabular';
+  } else {
+    el.costAmmo.textContent = 'AD';
+    el.costAmmo.className = 'booster-cost ad';
+  }
+  el.boostAmmo.classList.remove('active');
+
   const apply = (id, costEl, btnEl) => {
     const owned = save.tokens[id] || 0;
     if (owned > 0) {
       costEl.textContent = `x${owned}`;
-      costEl.classList.add('free');
+      costEl.className = 'booster-cost free';
     } else {
       costEl.textContent = `${BOOSTERS[id].price}`;
-      costEl.classList.remove('free');
+      costEl.className = 'booster-cost tabular';
     }
     btnEl.classList.toggle('active', (id === 'laser' && engine.laserActive) || (id === 'slowmo' && engine.slowMoTimer > 0));
   };
-  apply('ammo', el.costAmmo, el.boostAmmo);
   apply('laser', el.costLaser, el.boostLaser);
   apply('slowmo', el.costSlowmo, el.boostSlowmo);
 }
@@ -397,12 +417,42 @@ function syncTitleBest() {
   el.modeBattle.setAttribute('aria-selected', String(engine.mode === 'battle'));
 }
 
+function closeDockedModals() {
+  el.modalDaily.classList.add('hidden');
+  el.modalSpin.classList.add('hidden');
+  el.modalMissions.classList.add('hidden');
+  el.modalInventory.classList.add('hidden');
+  el.modalCoins.classList.add('hidden');
+}
+
+function hasAnyModalOpen() {
+  return (
+    !el.modalDaily.classList.contains('hidden') ||
+    !el.modalSpin.classList.contains('hidden') ||
+    !el.modalMissions.classList.contains('hidden') ||
+    !el.modalInventory.classList.contains('hidden') ||
+    !el.modalCoins.classList.contains('hidden') ||
+    !el.modalAdPlayer.classList.contains('hidden')
+  );
+}
+
+function syncNavState() {
+  const invOpen = !el.modalInventory.classList.contains('hidden');
+  const coinsOpen = !el.modalCoins.classList.contains('hidden');
+  const shopActive = (engine.screen === SCREENS.GUNS && !invOpen) || coinsOpen;
+  if (el.btnNavInventory) el.btnNavInventory.classList.toggle('active', invOpen);
+  if (el.btnGuns) el.btnGuns.classList.toggle('active', shopActive);
+}
+
 function syncScreens() {
   const s = engine.screen;
   el.screenTitle.classList.toggle('hidden', s !== SCREENS.TITLE);
   el.screenGuns.classList.toggle('hidden', s !== SCREENS.GUNS);
   el.screenPaused.classList.toggle('hidden', s !== SCREENS.PAUSED);
   el.screenGameover.classList.toggle('hidden', s !== SCREENS.GAMEOVER);
+
+  const showDock = s === SCREENS.TITLE || s === SCREENS.GUNS;
+  if (el.bottomNav) el.bottomNav.classList.toggle('hidden', !showDock);
 
   const showHud = s === SCREENS.READY || s === SCREENS.PLAYING || s === SCREENS.STAGE_CLEAR || s === SCREENS.PAUSED;
   el.hudOverlay.classList.toggle('hidden', !showHud);
@@ -416,6 +466,7 @@ function syncScreens() {
   } else if (s === SCREENS.GUNS) {
     syncArmory();
   }
+  syncNavState();
   syncBoosters();
   syncHud(true);
 }
@@ -457,9 +508,16 @@ function syncGameOver() {
   el.overStage.textContent = String(engine.stage);
   el.overCoins.textContent = engine.mode === 'battle' ? '—' : `+${engine.runCoins}`;
 
-  const canRevive = !engine.reviveUsed && !(engine.gameOverReason === 'timeout' && engine.mode === 'battle');
-  el.btnRevive.classList.toggle('hidden', !canRevive);
-  el.btnRevive.textContent = `REVIVE +3 · ${REVIVE_COST}`;
+  const st = engine.getReviveStatus();
+  el.btnRevive.classList.toggle('hidden', !st.available);
+  if (st.required >= 2) {
+    el.btnReviveLabel.textContent = `REVIVE +3 (${st.watched}/${st.required})`;
+    el.btnReviveBadge.textContent = '2x AD';
+    el.btnReviveBadge.classList.remove('hidden');
+  } else {
+    el.btnReviveLabel.textContent = 'WATCH AD · REVIVE +3';
+    el.btnReviveBadge.classList.add('hidden');
+  }
 }
 
 function syncStageDots() {
@@ -637,13 +695,15 @@ function drawWheel(angle) {
   ctx.restore();
 }
 
+const AD_PLAY_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M5 4a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2H5zm5 4.2l6.2 3.8L10 15.8V8.2z"/></svg>';
+
 function syncSpinButton() {
   if (engine.canFreeSpin()) {
     el.btnSpinGo.textContent = 'FREE SPIN';
     el.btnSpinGo.className = 'rect-btn rect-btn-buy';
   } else {
-    el.btnSpinGo.textContent = `SPIN · ${SPIN_COST} COINS`;
-    el.btnSpinGo.className = save.coins >= SPIN_COST ? 'rect-btn rect-btn-blue' : 'rect-btn rect-btn-locked';
+    el.btnSpinGo.innerHTML = `${AD_PLAY_SVG}<span>WATCH AD · SPIN</span>`;
+    el.btnSpinGo.className = 'rect-btn rect-btn-buy spin-ad-btn';
   }
 }
 
@@ -712,6 +772,66 @@ function renderInventoryModal() {
 }
 
 let adCountdownInterval = null;
+let pendingAdRewardFn = null;
+let pendingAdPauseRestore = false;
+
+function playRewardedAd({
+  title = 'Rewarded Video Playing',
+  note = 'Real native AdMob SDK runs 30–40s ads when wrapped for Android/iOS.',
+  claimLabel = 'CLAIM REWARD',
+  pauseGame = false,
+  onReward = () => {},
+} = {}) {
+  if (pauseGame && engine.screen === SCREENS.PLAYING) {
+    engine.pause();
+    pendingAdPauseRestore = true;
+  } else {
+    pendingAdPauseRestore = false;
+  }
+
+  // Native Android/iOS AdMob WebView bridge hook when packaged
+  if (typeof window !== 'undefined' && window.AdMob && typeof window.AdMob.showRewarded === 'function') {
+    window.AdMob.showRewarded({
+      onComplete: () => {
+        if (pendingAdPauseRestore && engine.screen === SCREENS.PAUSED) engine.resume();
+        pendingAdPauseRestore = false;
+        onReward();
+      },
+      onClose: () => {
+        if (pendingAdPauseRestore && engine.screen === SCREENS.PAUSED) engine.resume();
+        pendingAdPauseRestore = false;
+      },
+    });
+    return;
+  }
+
+  pendingAdRewardFn = onReward;
+  const dur = AD_REWARD_CONFIG.previewDurationSeconds;
+  let left = dur;
+  el.adPlayerTitle.textContent = title;
+  el.adPlayerNote.textContent = note;
+  el.btnAdClaim.textContent = claimLabel;
+  el.btnAdClaim.classList.add('hidden');
+  el.adCountdownNum.textContent = String(left);
+  el.adProgressFill.style.width = '0%';
+  el.modalAdPlayer.classList.remove('hidden');
+  clearInterval(adCountdownInterval);
+  const startMs = performance.now();
+  adCountdownInterval = window.setInterval(() => {
+    const elapsed = (performance.now() - startMs) / 1000;
+    const pct = Math.min(100, (elapsed / dur) * 100);
+    el.adProgressFill.style.width = `${pct}%`;
+    left = Math.max(0, Math.ceil(dur - elapsed));
+    el.adCountdownNum.textContent = String(left);
+    if (elapsed >= dur) {
+      clearInterval(adCountdownInterval);
+      adCountdownInterval = null;
+      el.adCountdownNum.textContent = '✓';
+      el.btnAdClaim.classList.remove('hidden');
+    }
+  }, 120);
+}
+
 function renderCoinStore() {
   const st = engine.getAdRewardStatus();
   el.adCoinArt.innerHTML = coinStackSvg(3);
@@ -746,8 +866,10 @@ function renderCoinStore() {
 function openCoinStore() {
   sound.unlock();
   sound.play('touch-new');
+  closeDockedModals();
   renderCoinStore();
   el.modalCoins.classList.remove('hidden');
+  syncNavState();
 }
 
 function startAdPreview() {
@@ -757,136 +879,34 @@ function startAdPreview() {
     showToast(st.remaining <= 0 ? 'Daily ad limit reached!' : `Wait ${st.cooldownLeftSec}s for next ad`);
     return;
   }
-  const dur = AD_REWARD_CONFIG.previewDurationSeconds;
-  let left = dur;
-  el.btnAdClaim.classList.add('hidden');
-  el.adCountdownNum.textContent = String(left);
-  el.adProgressFill.style.width = '0%';
-  el.modalAdPlayer.classList.remove('hidden');
-  clearInterval(adCountdownInterval);
-  const startMs = performance.now();
-  adCountdownInterval = window.setInterval(() => {
-    const elapsed = (performance.now() - startMs) / 1000;
-    const pct = Math.min(100, (elapsed / dur) * 100);
-    el.adProgressFill.style.width = `${pct}%`;
-    left = Math.max(0, Math.ceil(dur - elapsed));
-    el.adCountdownNum.textContent = String(left);
-    if (elapsed >= dur) {
-      clearInterval(adCountdownInterval);
-      adCountdownInterval = null;
-      el.adCountdownNum.textContent = '✓';
-      el.btnAdClaim.classList.remove('hidden');
-    }
-  }, 120);
+  playRewardedAd({
+    title: 'Coin Store Reward Ad',
+    note: 'Real native AdMob SDK runs 30–40s ads when wrapped for Android/iOS.',
+    claimLabel: `CLAIM +${st.rewardCoins} COINS`,
+    onReward: () => {
+      const before = save.coins;
+      const res = engine.claimAdReward();
+      if (res.ok) {
+        if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+        persistSave(save);
+        spawnFlyingCoins(el.btnWatchAd, res.reward, before);
+      }
+      renderCoinStore();
+      syncRewardDots();
+    },
+  });
 }
 
 // ---------- Wire Controls ----------
 function unlockAndPlay(mode = engine.mode) {
   sound.unlock();
+  closeDockedModals();
   engine.startNewGame(mode);
 }
 
-el.btnPlay.addEventListener('click', () => unlockAndPlay(engine.mode));
-el.btnArmoryPlay.addEventListener('click', () => unlockAndPlay(engine.mode));
-el.btnRetry.addEventListener('click', () => unlockAndPlay(engine.mode));
-el.btnPauseRestart.addEventListener('click', () => unlockAndPlay(engine.mode));
-el.btnRevive.addEventListener('click', () => engine.reviveRun());
-
-el.modeClassic.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); engine.selectMode('classic'); syncTitleBest(); });
-el.modeBattle.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); engine.selectMode('battle'); syncTitleBest(); });
-
-el.btnGuns.addEventListener('click', () => { sound.unlock(); engine.openArmory(); });
-el.btnOverGuns.addEventListener('click', () => { sound.unlock(); engine.openArmory(); });
-el.btnArmoryHome.addEventListener('click', () => { sound.play('touch-new'); engine.openTitle(); });
-el.btnPauseHome.addEventListener('click', () => { sound.play('touch-new'); engine.openTitle(); });
-el.btnOverHome.addEventListener('click', () => { sound.play('touch-new'); engine.openTitle(); });
-
-function handleArmoryPrimaryAction() {
-  sound.unlock();
-  const res = engine.tryUnlockOrSelectGun(engine.armoryIndex);
-  if (res.ok && res.action === 'selected') {
-    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
-    persistSave(save);
-    engine.openTitle();
-    return;
-  }
-  if (res.ok && res.action === 'unlocked') {
-    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
-    persistSave(save);
-  }
-  syncArmory();
-}
-
-el.btnGunPrev.addEventListener('click', () => engine.stepArmory(-1));
-el.btnGunNext.addEventListener('click', () => engine.stepArmory(1));
-el.btnUnlockGun.addEventListener('click', handleArmoryPrimaryAction);
-armoryCanvas.addEventListener('click', handleArmoryPrimaryAction);
-
-el.boostAmmo.addEventListener('click', () => { sound.unlock(); engine.useBooster('ammo'); syncBoosters(); syncHud(true); });
-el.boostLaser.addEventListener('click', () => { sound.unlock(); engine.useBooster('laser'); syncBoosters(); });
-el.boostSlowmo.addEventListener('click', () => { sound.unlock(); engine.useBooster('slowmo'); syncBoosters(); });
-
-el.coinPill.addEventListener('click', openCoinStore);
-el.tabShopCoins.addEventListener('click', openCoinStore);
-el.tabShopGuns.addEventListener('click', () => { el.modalCoins.classList.add('hidden'); sound.play('touch-new'); });
-
-el.btnNavInventory.addEventListener('click', () => {
-  sound.unlock();
-  sound.play('touch-new');
-  renderInventoryModal();
-  el.tabInvCollection.classList.add('active');
-  el.tabInvQuests.classList.remove('active');
-  el.invCollectionPane.classList.remove('hidden');
-  el.invQuestsPane.classList.add('hidden');
-  el.modalInventory.classList.remove('hidden');
-});
-el.tabInvCollection.addEventListener('click', () => {
-  sound.play('touch-new');
-  el.tabInvCollection.classList.add('active');
-  el.tabInvQuests.classList.remove('active');
-  el.invCollectionPane.classList.remove('hidden');
-  el.invQuestsPane.classList.add('hidden');
-});
-el.tabInvQuests.addEventListener('click', () => {
-  sound.play('touch-new');
-  el.tabInvQuests.classList.add('active');
-  el.tabInvCollection.classList.remove('active');
-  el.invQuestsPane.classList.remove('hidden');
-  el.invCollectionPane.classList.add('hidden');
-  renderMissionsInto(el.invMissionsList);
-});
-
-el.btnWatchAd.addEventListener('click', startAdPreview);
-el.btnAdClaim.addEventListener('click', () => {
-  const before = save.coins;
-  const res = engine.claimAdReward();
-  el.modalAdPlayer.classList.add('hidden');
-  if (res.ok) {
-    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
-    persistSave(save);
-    spawnFlyingCoins(el.btnWatchAd, res.reward, before);
-  }
-  renderCoinStore();
-  syncRewardDots();
-});
-
-el.btnOpenDaily.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); renderDailyModal(); el.modalDaily.classList.remove('hidden'); });
-el.btnClaimDaily.addEventListener('click', () => {
-  const before = save.coins;
-  const res = engine.claimDailyReward();
-  if (res.ok) {
-    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
-    persistSave(save);
-    spawnFlyingCoins(el.btnClaimDaily, res.reward.coins, before);
-  }
-  renderDailyModal();
-  syncRewardDots();
-});
-
-el.btnOpenSpin.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); drawWheel(wheelAngle); syncSpinButton(); el.modalSpin.classList.remove('hidden'); });
-el.btnSpinGo.addEventListener('click', () => {
+function runWheelSpin(viaAd = false) {
   if (wheelSpinning) return;
-  const res = engine.spinWheel();
+  const res = engine.spinWheel({ viaAd });
   if (!res.ok) return;
   wheelSpinning = true;
   const slice = (Math.PI * 2) / SPIN_PRIZES.length;
@@ -917,14 +937,163 @@ el.btnSpinGo.addEventListener('click', () => {
     }
   };
   requestAnimationFrame(animate);
+}
+
+el.btnPlay.addEventListener('click', () => unlockAndPlay(engine.mode));
+if (el.btnArmoryPlay) el.btnArmoryPlay.addEventListener('click', () => unlockAndPlay(engine.mode));
+el.btnRetry.addEventListener('click', () => unlockAndPlay(engine.mode));
+el.btnPauseRestart.addEventListener('click', () => unlockAndPlay(engine.mode));
+el.btnRevive.addEventListener('click', () => {
+  sound.unlock();
+  const st = engine.getReviveStatus();
+  if (!st.available) return;
+  const nextNum = st.watched + 1;
+  playRewardedAd({
+    title: st.required >= 2 ? `Revive Ad (${nextNum}/${st.required})` : 'Revive Second Chance',
+    note: st.required >= 2
+      ? `Score 25+ / Stage 50+ needs 2 short ads to revive (${nextNum} of ${st.required}).`
+      : 'Watch a short ad to revive right here with +3 bullets!',
+    claimLabel: nextNum < st.required ? `COMPLETE AD ${nextNum}/${st.required}` : 'REVIVE +3 BULLETS',
+    onReward: () => {
+      const res = engine.reviveRun({ viaAd: true });
+      if (res.ok && !res.revived) {
+        syncGameOver();
+      }
+    },
+  });
 });
 
-el.btnOpenMissions.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); renderMissionsModal(); el.modalMissions.classList.remove('hidden'); });
+el.modeClassic.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); engine.selectMode('classic'); syncTitleBest(); });
+el.modeBattle.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); engine.selectMode('battle'); syncTitleBest(); });
+
+el.btnGuns.addEventListener('click', () => { sound.unlock(); closeDockedModals(); engine.openArmory(); });
+el.btnOverGuns.addEventListener('click', () => { sound.unlock(); closeDockedModals(); engine.openArmory(); });
+if (el.btnArmoryHome) el.btnArmoryHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
+el.btnPauseHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
+el.btnOverHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
+
+function handleArmoryPrimaryAction() {
+  sound.unlock();
+  const res = engine.tryUnlockOrSelectGun(engine.armoryIndex);
+  if (res.ok && res.action === 'selected') {
+    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+    persistSave(save);
+    engine.openTitle();
+    return;
+  }
+  if (res.ok && res.action === 'unlocked') {
+    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+    persistSave(save);
+  }
+  syncArmory();
+}
+
+el.btnGunPrev.addEventListener('click', () => engine.stepArmory(-1));
+el.btnGunNext.addEventListener('click', () => engine.stepArmory(1));
+el.btnUnlockGun.addEventListener('click', handleArmoryPrimaryAction);
+armoryCanvas.addEventListener('click', handleArmoryPrimaryAction);
+
+el.boostAmmo.addEventListener('click', () => {
+  sound.unlock();
+  const res = engine.useBooster('ammo');
+  if (!res.ok && res.reason === 'needs_ad') {
+    playRewardedAd({
+      title: '+2 Extra Bullets',
+      note: 'Watch a short ad to reload +2 extra bullets mid-stage!',
+      claimLabel: 'CLAIM +2 BULLETS',
+      pauseGame: true,
+      onReward: () => {
+        engine.useBooster('ammo', { viaAd: true });
+        syncBoosters();
+        syncHud(true);
+      },
+    });
+    return;
+  }
+  syncBoosters();
+  syncHud(true);
+});
+el.boostLaser.addEventListener('click', () => { sound.unlock(); engine.useBooster('laser'); syncBoosters(); });
+el.boostSlowmo.addEventListener('click', () => { sound.unlock(); engine.useBooster('slowmo'); syncBoosters(); });
+
+el.coinPill.addEventListener('click', openCoinStore);
+el.tabShopCoins.addEventListener('click', openCoinStore);
+el.tabShopGuns.addEventListener('click', () => { el.modalCoins.classList.add('hidden'); sound.play('touch-new'); syncNavState(); });
+
+el.btnNavInventory.addEventListener('click', () => {
+  sound.unlock();
+  sound.play('touch-new');
+  closeDockedModals();
+  renderInventoryModal();
+  el.tabInvCollection.classList.add('active');
+  el.tabInvQuests.classList.remove('active');
+  el.invCollectionPane.classList.remove('hidden');
+  el.invQuestsPane.classList.add('hidden');
+  el.modalInventory.classList.remove('hidden');
+  syncNavState();
+});
+el.tabInvCollection.addEventListener('click', () => {
+  sound.play('touch-new');
+  el.tabInvCollection.classList.add('active');
+  el.tabInvQuests.classList.remove('active');
+  el.invCollectionPane.classList.remove('hidden');
+  el.invQuestsPane.classList.add('hidden');
+});
+el.tabInvQuests.addEventListener('click', () => {
+  sound.play('touch-new');
+  el.tabInvQuests.classList.add('active');
+  el.tabInvCollection.classList.remove('active');
+  el.invQuestsPane.classList.remove('hidden');
+  el.invCollectionPane.classList.add('hidden');
+  renderMissionsInto(el.invMissionsList);
+});
+
+el.btnWatchAd.addEventListener('click', startAdPreview);
+el.btnAdClaim.addEventListener('click', () => {
+  el.modalAdPlayer.classList.add('hidden');
+  const cb = pendingAdRewardFn;
+  pendingAdRewardFn = null;
+  const shouldResume = pendingAdPauseRestore;
+  pendingAdPauseRestore = false;
+  if (shouldResume && engine.screen === SCREENS.PAUSED) engine.resume();
+  if (typeof cb === 'function') cb();
+});
+
+el.btnOpenDaily.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); closeDockedModals(); renderDailyModal(); el.modalDaily.classList.remove('hidden'); syncNavState(); });
+el.btnClaimDaily.addEventListener('click', () => {
+  const before = save.coins;
+  const res = engine.claimDailyReward();
+  if (res.ok) {
+    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+    persistSave(save);
+    spawnFlyingCoins(el.btnClaimDaily, res.reward.coins, before);
+  }
+  renderDailyModal();
+  syncRewardDots();
+});
+
+el.btnOpenSpin.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); closeDockedModals(); drawWheel(wheelAngle); syncSpinButton(); el.modalSpin.classList.remove('hidden'); syncNavState(); });
+el.btnSpinGo.addEventListener('click', () => {
+  if (wheelSpinning) return;
+  if (engine.canFreeSpin()) {
+    runWheelSpin(false);
+    return;
+  }
+  playRewardedAd({
+    title: 'Lucky Wheel Spin Ad',
+    note: 'Watch a short ad to unlock an extra Lucky Wheel spin!',
+    claimLabel: 'CLAIM & SPIN',
+    onReward: () => runWheelSpin(true),
+  });
+});
+
+el.btnOpenMissions.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); closeDockedModals(); renderMissionsModal(); el.modalMissions.classList.remove('hidden'); syncNavState(); });
 
 document.querySelectorAll('[data-close-modal]').forEach((btn) => {
   btn.addEventListener('click', () => {
     sound.play('touch-new');
     document.getElementById(btn.dataset.closeModal).classList.add('hidden');
+    syncNavState();
   });
 });
 
@@ -955,7 +1124,7 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault();
       sound.unlock();
       engine.triggerAction();
-    } else if (engine.screen === SCREENS.TITLE && el.modalDaily.classList.contains('hidden') && el.modalSpin.classList.contains('hidden') && el.modalMissions.classList.contains('hidden')) {
+    } else if (engine.screen === SCREENS.TITLE && !hasAnyModalOpen()) {
       e.preventDefault();
       unlockAndPlay(engine.mode);
     } else if (engine.screen === SCREENS.GAMEOVER) {

@@ -9,6 +9,7 @@
 import {
   ACHIEVEMENTS,
   AD_REWARD_CONFIG,
+  AMMO_COIN_LIMIT_PER_STAGE,
   BOOSTERS,
   BOTTLE_VARIANTS,
   BULLET_CONFIG,
@@ -17,15 +18,14 @@ import {
   GUN_CENTER,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
-  MISSION_TEMPLATES,
-  REVIVE_COST,
-  SPIN_COST,
   SPIN_PRIZES,
   TRACK_PERIMETER,
   WAVE_TEMPLATES,
+  buildDailyMissions,
   computeSolvableAmmo,
   getDifficultyTier,
   getRankTitle,
+  getReviveAdsRequired,
   resolveStageWave,
   sampleTrack,
   xpForLevel,
@@ -60,6 +60,9 @@ export class BottleShootEngine {
     this.shotsHit = 0;
     this.gameOverReason = '';
     this.reviveUsed = false;
+    this.reviveAdsWatched = 0;
+    this.reviveAdsRequired = 1;
+    this.ammoCoinPurchasesThisStage = 0;
 
     // Active tactical boosters
     this.laserActive = false;
@@ -163,22 +166,18 @@ export class BottleShootEngine {
     return { ok: true, day: nextDay, reward };
   }
 
-  // ---------- Retention: Spin-to-Win Lucky Wheel ----------
+  // ---------- Retention: Spin-to-Win Lucky Wheel (1 Free/Day -> Rewarded Ad) ----------
   canFreeSpin() {
     return this.save.lastFreeSpinDate !== todayKey(this.now());
   }
 
-  spinWheel() {
+  spinWheel({ viaAd = false } = {}) {
     const isFree = this.canFreeSpin();
-    if (!isFree && this.save.coins < SPIN_COST) {
-      this.onEvent({ type: 'sound', cue: 'vib-lock' });
-      this.onEvent({ type: 'insufficient_coins' });
-      return { ok: false, reason: 'coins' };
+    if (!isFree && !viaAd) {
+      return { ok: false, reason: 'needs_ad' };
     }
     if (isFree) {
       this.save.lastFreeSpinDate = todayKey(this.now());
-    } else {
-      this.save.coins -= SPIN_COST;
     }
     const index = Math.floor(this.rng() * SPIN_PRIZES.length) % SPIN_PRIZES.length;
     const prize = SPIN_PRIZES[index];
@@ -188,22 +187,37 @@ export class BottleShootEngine {
       this.save.tokens[prize.token] = (this.save.tokens[prize.token] || 0) + prize.value;
     }
     this.onEvent({ type: 'save' });
-    return { ok: true, isFree, index, prize };
+    return { ok: true, isFree, viaAd: !isFree && viaAd, index, prize };
   }
 
-  // ---------- Retention: Daily Missions ----------
+  spinWheelWithAd() {
+    return this.spinWheel({ viaAd: true });
+  }
+
+  // ---------- Retention: Daily Missions (Rotate Daily + Score/Level Scaled) ----------
   _ensureDailyMissionsReset() {
     const key = todayKey(this.now());
     if (this.save.missionDate !== key) {
       this.save.missionDate = key;
-      this.save.missionProgress = { bottles: 0, bestStage: 0, bestStreak: 0, bossKills: 0 };
+      this.save.missionSeedBestScore = this.save.bestScore || 0;
+      this.save.missionSeedLevel = this.save.playerLevel || 1;
+      this.save.missionProgress = { bottles: 0, bestStage: 0, bestStreak: 0, bossKills: 0, goldHits: 0, stagesCleared: 0 };
       this.save.claimedMissions = [];
     }
   }
 
-  getMissionList() {
+  getActiveMissionDefs() {
     this._ensureDailyMissionsReset();
-    return MISSION_TEMPLATES.map((m) => {
+    return buildDailyMissions(
+      this.save.missionDate,
+      this.save.missionSeedBestScore || 0,
+      this.save.missionSeedLevel || 1,
+    );
+  }
+
+  getMissionList() {
+    const defs = this.getActiveMissionDefs();
+    return defs.map((m) => {
       const progress = Math.min(m.target, this.save.missionProgress[m.metric] || 0);
       const claimed = this.save.claimedMissions.includes(m.id);
       return { ...m, progress, completed: progress >= m.target, claimed };
@@ -211,8 +225,8 @@ export class BottleShootEngine {
   }
 
   claimMission(missionId) {
-    this._ensureDailyMissionsReset();
-    const m = MISSION_TEMPLATES.find((x) => x.id === missionId);
+    const defs = this.getActiveMissionDefs();
+    const m = defs.find((x) => x.id === missionId);
     if (!m) return { ok: false, reason: 'invalid' };
     if (this.save.claimedMissions.includes(missionId)) return { ok: false, reason: 'claimed' };
     const progress = this.save.missionProgress[m.metric] || 0;
@@ -221,7 +235,7 @@ export class BottleShootEngine {
     this.save.coins += m.reward;
     this.onEvent({ type: 'save' });
     this.onEvent({ type: 'sound', cue: 'coin', streak: 4 });
-    this.onEvent({ type: 'toast', text: `Mission Complete: +${m.reward} Coins!` });
+    this.onEvent({ type: 'toast', text: `Quest Complete: +${m.reward} Coins!` });
     return { ok: true, reward: m.reward };
   }
 
@@ -271,8 +285,17 @@ export class BottleShootEngine {
     return { ok: true, reward: AD_REWARD_CONFIG.rewardCoins, status: this.getAdRewardStatus() };
   }
 
-  // ---------- Retention: Tactical Boosters ----------
-  useBooster(id) {
+  // ---------- Retention: Tactical Boosters (+2 Hybrid Coin -> Rewarded Ad) ----------
+  getAmmoBoosterState() {
+    const owned = this.save.tokens.ammo || 0;
+    const coinRemaining = Math.max(0, AMMO_COIN_LIMIT_PER_STAGE - this.ammoCoinPurchasesThisStage);
+    const price = BOOSTERS.ammo.price;
+    if (owned > 0) return { mode: 'token', owned, coinRemaining, price };
+    if (coinRemaining > 0 && this.save.coins >= price) return { mode: 'coin', owned: 0, coinRemaining, price };
+    return { mode: 'ad', owned: 0, coinRemaining, price };
+  }
+
+  useBooster(id, { viaAd = false } = {}) {
     const def = BOOSTERS[id];
     if (!def) return { ok: false, reason: 'invalid' };
     if (this.screen !== SCREENS.PLAYING && this.screen !== SCREENS.READY) {
@@ -280,22 +303,40 @@ export class BottleShootEngine {
     }
     if (id === 'laser' && this.laserActive) return { ok: false, reason: 'already_active' };
 
-    const owned = this.save.tokens[id] || 0;
-    if (owned > 0) {
-      this.save.tokens[id] = owned - 1;
-    } else if (this.save.coins >= def.price) {
-      this.save.coins -= def.price;
+    if (id === 'ammo') {
+      if (!viaAd) {
+        const owned = this.save.tokens.ammo || 0;
+        if (owned > 0) {
+          this.save.tokens.ammo = owned - 1;
+        } else if (this.ammoCoinPurchasesThisStage < AMMO_COIN_LIMIT_PER_STAGE && this.save.coins >= def.price) {
+          this.save.coins -= def.price;
+          this.ammoCoinPurchasesThisStage += 1;
+        } else {
+          return {
+            ok: false,
+            reason: 'needs_ad',
+            coinRemaining: Math.max(0, AMMO_COIN_LIMIT_PER_STAGE - this.ammoCoinPurchasesThisStage),
+          };
+        }
+      }
     } else {
-      this.onEvent({ type: 'sound', cue: 'vib-lock' });
-      this.onEvent({ type: 'insufficient_coins' });
-      return { ok: false, reason: 'coins' };
+      const owned = this.save.tokens[id] || 0;
+      if (owned > 0) {
+        this.save.tokens[id] = owned - 1;
+      } else if (this.save.coins >= def.price) {
+        this.save.coins -= def.price;
+      } else {
+        this.onEvent({ type: 'sound', cue: 'vib-lock' });
+        this.onEvent({ type: 'insufficient_coins' });
+        return { ok: false, reason: 'coins' };
+      }
     }
 
     if (id === 'ammo') {
       this.ammo += 2;
       this.maxAmmo = Math.max(this.maxAmmo, this.ammo);
       this.outOfAmmoTimer = 0;
-      this.onEvent({ type: 'toast', text: '+2 EXTRA BULLETS!' });
+      this.onEvent({ type: 'toast', text: viaAd ? 'AD BONUS: +2 BULLETS!' : '+2 EXTRA BULLETS!' });
     } else if (id === 'laser') {
       this.laserActive = true;
       this.onEvent({ type: 'toast', text: 'LASER SIGHT ACTIVE!' });
@@ -306,22 +347,41 @@ export class BottleShootEngine {
 
     this.onEvent({ type: 'save' });
     this.onEvent({ type: 'sound', cue: 'boost' });
-    this.onEvent({ type: 'booster', id });
-    return { ok: true, id };
+    this.onEvent({ type: 'booster', id, viaAd });
+    return { ok: true, id, viaAd };
   }
 
-  // ---------- Retention: Revive / Second Chance ----------
-  reviveRun() {
+  // ---------- Retention: Ad-Based Revive (1 Ad normally; 2 Ads at Score >= 25 or Stage >= 50) ----------
+  getReviveStatus() {
+    const available = this.screen === SCREENS.GAMEOVER && !this.reviveUsed && !(this.gameOverReason === 'timeout' && this.mode === 'battle');
+    const required = getReviveAdsRequired(this.score, this.stage);
+    return {
+      available,
+      required,
+      watched: this.reviveAdsWatched,
+      remaining: Math.max(0, required - this.reviveAdsWatched),
+    };
+  }
+
+  reviveRun({ viaAd = true } = {}) {
     if (this.screen !== SCREENS.GAMEOVER || this.reviveUsed || (this.gameOverReason === 'timeout' && this.mode === 'battle')) {
       return { ok: false, reason: 'unavailable' };
     }
-    if (this.save.coins < REVIVE_COST) {
-      this.onEvent({ type: 'sound', cue: 'vib-lock' });
-      this.onEvent({ type: 'insufficient_coins' });
-      return { ok: false, reason: 'coins' };
+    const required = getReviveAdsRequired(this.score, this.stage);
+    this.reviveAdsRequired = required;
+    if (!viaAd) {
+      return { ok: false, reason: 'needs_ad', required, watched: this.reviveAdsWatched };
     }
-    this.save.coins -= REVIVE_COST;
+    this.reviveAdsWatched += 1;
+    if (this.reviveAdsWatched < required) {
+      this.onEvent({ type: 'sound', cue: 'touch-new' });
+      this.onEvent({ type: 'revive_progress', watched: this.reviveAdsWatched, required });
+      this.onEvent({ type: 'toast', text: `Ad ${this.reviveAdsWatched}/${required} complete! Watch 1 more to revive.` });
+      return { ok: true, revived: false, watched: this.reviveAdsWatched, required };
+    }
+
     this.reviveUsed = true;
+    this.reviveAdsWatched = 0;
     this.ammo = Math.max(3, this.ammo + 3);
     this.maxAmmo = Math.max(this.maxAmmo, this.ammo);
     this.outOfAmmoTimer = 0;
@@ -339,9 +399,9 @@ export class BottleShootEngine {
     this.screen = SCREENS.PLAYING;
     this.onEvent({ type: 'save' });
     this.onEvent({ type: 'sound', cue: 'boost' });
-    this.onEvent({ type: 'toast', text: 'SECOND CHANCE! +3 BULLETS' });
+    this.onEvent({ type: 'toast', text: 'REVIVED! +3 BULLETS' });
     this.onEvent({ type: 'screen', screen: this.screen });
-    return { ok: true };
+    return { ok: true, revived: true, watched: required, required };
   }
 
   // ---------- XP & Achievements ----------
@@ -441,6 +501,9 @@ export class BottleShootEngine {
     this.shotsHit = 0;
     this.gameOverReason = '';
     this.reviveUsed = false;
+    this.reviveAdsWatched = 0;
+    this.reviveAdsRequired = 1;
+    this.ammoCoinPurchasesThisStage = 0;
     this.laserActive = false;
     this.slowMoTimer = 0;
     this.battleTimer = 59;
@@ -509,6 +572,7 @@ export class BottleShootEngine {
     this.trackSlideOffset = 0;
     this.stageScale = 1;
     this.laserActive = false; // laser booster lasts per stage
+    this.ammoCoinPurchasesThisStage = 0;
 
     this.gunSpeedDeg = this.currentGun.baseRotSpeed * this.gunRotMult;
     this.recoilPhase = 0;
@@ -817,6 +881,8 @@ export class BottleShootEngine {
       this.bullets = [];
       this.screen = SCREENS.STAGE_CLEAR;
       this.stageClearTimer = 0;
+      this.save.missionProgress.stagesCleared = (this.save.missionProgress.stagesCleared || 0) + 1;
+      this.onEvent({ type: 'save' });
       this.onEvent({ type: 'sound', cue: 'stage-clear' });
       this.onEvent({ type: 'stage_clear', stage: this.stage, score: this.score });
       return;
@@ -969,6 +1035,7 @@ export class BottleShootEngine {
 
     if (target.type === 'gold') {
       this._unlockAchievement('gold_hunter');
+      this.save.missionProgress.goldHits = (this.save.missionProgress.goldHits || 0) + 1;
       this._addScoreAndStreak(target, 3, 24);
       this._awardCoins(target, 12);
       this.feverFlash = 0.8;
@@ -1044,6 +1111,8 @@ export class BottleShootEngine {
   _triggerGameOver(reason) {
     if (this.screen === SCREENS.GAMEOVER) return;
     this.gameOverReason = reason;
+    this.reviveAdsWatched = 0;
+    this.reviveAdsRequired = getReviveAdsRequired(this.score, this.stage);
     this.screen = SCREENS.GAMEOVER;
     this.bullets = [];
 

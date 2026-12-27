@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  AMMO_COIN_LIMIT_PER_STAGE,
   BULLET_CONFIG,
   GUNS,
   GUN_CENTER,
-  REVIVE_COST,
   TRACK,
   TRACK_PERIMETER,
+  buildDailyMissions,
   computeSolvableAmmo,
   getDifficultyTier,
+  getReviveAdsRequired,
   resolveStageWave,
   sampleTrack,
 } from '../src/data.js';
@@ -114,7 +116,7 @@ test('daily login reward awards escalating coins and blocks double claim same da
   assert.equal(eng.claimDailyReward().ok, false);
 });
 
-test('spin wheel grants free spin once per day then charges coins', () => {
+test('spin wheel grants 1 free spin per day then requires rewarded ad', () => {
   const save = createDefaultSave();
   save.coins = 50;
   const eng = new BottleShootEngine({ save, rng: makeRng([0.0]), now: () => Date.UTC(2026, 11, 27, 12) });
@@ -124,21 +126,39 @@ test('spin wheel grants free spin once per day then charges coins', () => {
   assert.equal(s1.isFree, true);
   assert.equal(save.coins, 70);
   assert.equal(eng.canFreeSpin(), false);
-  const s2 = eng.spinWheel(); // paid 35 -> +20
+  // Without ad, blocked with needs_ad and coins untouched
+  const blocked = eng.spinWheel();
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.reason, 'needs_ad');
+  assert.equal(save.coins, 70);
+  // With ad, grants spin with zero coin cost
+  const s2 = eng.spinWheelWithAd();
   assert.equal(s2.ok, true);
-  assert.equal(s2.isFree, false);
-  assert.equal(save.coins, 55);
+  assert.equal(s2.viaAd, true);
+  assert.equal(save.coins, 90);
 });
 
-test('daily missions track progress and pay out reward once completed', () => {
+test('daily missions rotate by date, scale with score/level, and pay out once', () => {
+  const d1 = buildDailyMissions('2026-12-27', 0, 1);
+  const d2 = buildDailyMissions('2026-12-28', 0, 1);
+  assert.equal(d1.length, 4);
+  assert.equal(d2.length, 4);
+  assert.notDeepEqual(d1.map((m) => m.id), d2.map((m) => m.id), 'quests should rotate on a new day');
+
+  const high = buildDailyMissions('2026-12-27', 60, 10);
+  assert.ok(high[0].target > d1[0].target, 'higher score/level should scale quest targets');
+  assert.ok(high[0].reward > d1[0].reward, 'higher score/level should scale quest rewards');
+
   const save = createDefaultSave();
   const eng = new BottleShootEngine({ save, now: () => Date.UTC(2026, 11, 27, 12) });
-  save.missionProgress.bottles = 12;
+  const list = eng.getMissionList();
+  const first = list[0];
+  save.missionProgress[first.metric] = first.target;
   const before = save.coins;
-  const res = eng.claimMission('m_bottles');
+  const res = eng.claimMission(first.id);
   assert.equal(res.ok, true);
-  assert.equal(save.coins, before + 40);
-  assert.equal(eng.claimMission('m_bottles').ok, false);
+  assert.equal(save.coins, before + first.reward);
+  assert.equal(eng.claimMission(first.id).ok, false);
 });
 
 test('boosters use free token first then coins (+2 bullets, laser, slowmo)', () => {
@@ -167,23 +187,84 @@ test('boosters use free token first then coins (+2 bullets, laser, slowmo)', () 
   assert.equal(save.coins, 10);
 });
 
-test('second chance revive restores +3 bullets once per run', () => {
+test('ad-based revive requires 1 ad normally and 2 ads at score >= 25 or stage >= 50', () => {
+  assert.equal(getReviveAdsRequired(10, 5), 1);
+  assert.equal(getReviveAdsRequired(25, 5), 2);
+  assert.equal(getReviveAdsRequired(10, 50), 2);
+
   const save = createDefaultSave();
-  save.coins = 100;
+  save.coins = 0; // Revive must work with 0 coins via ads!
   const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
   eng.startNewGame('classic');
   eng.triggerAction();
+  eng.score = 10;
   eng.ammo = 0;
   eng.bullets = [];
   for (let i = 0; i < 40; i++) eng.step(1 / 60);
   assert.equal(eng.screen, SCREENS.GAMEOVER);
 
-  const r = eng.reviveRun();
+  const rNoAd = eng.reviveRun({ viaAd: false });
+  assert.equal(rNoAd.ok, false);
+  assert.equal(rNoAd.reason, 'needs_ad');
+
+  const r = eng.reviveRun({ viaAd: true });
   assert.equal(r.ok, true);
+  assert.equal(r.revived, true);
   assert.equal(eng.screen, SCREENS.PLAYING);
   assert.equal(eng.ammo, 3);
-  assert.equal(save.coins, 100 - REVIVE_COST);
+  assert.equal(save.coins, 0);
   assert.equal(eng.reviveUsed, true);
+
+  // High score (25+) or Stage 50+ requires 2 ads
+  const eng2 = new BottleShootEngine({ save: createDefaultSave(), rng: makeRng([0]) });
+  eng2.startNewGame('classic');
+  eng2.triggerAction();
+  eng2.score = 26;
+  eng2.ammo = 0;
+  eng2.bullets = [];
+  for (let i = 0; i < 40; i++) eng2.step(1 / 60);
+  assert.equal(eng2.screen, SCREENS.GAMEOVER);
+  assert.equal(eng2.getReviveStatus().required, 2);
+
+  const step1 = eng2.reviveRun({ viaAd: true });
+  assert.equal(step1.ok, true);
+  assert.equal(step1.revived, false);
+  assert.equal(step1.watched, 1);
+  assert.equal(eng2.screen, SCREENS.GAMEOVER);
+
+  const step2 = eng2.reviveRun({ viaAd: true });
+  assert.equal(step2.ok, true);
+  assert.equal(step2.revived, true);
+  assert.equal(eng2.screen, SCREENS.PLAYING);
+  assert.equal(eng2.ammo, 3);
+});
+
+test('+2 bullets booster allows 2 coin buys per stage then switches to rewarded ad', () => {
+  const save = createDefaultSave();
+  save.tokens = { ammo: 0, laser: 0, slowmo: 0 };
+  save.coins = 200;
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
+  eng.startNewGame('classic');
+  eng.triggerAction();
+  const baseAmmo = eng.ammo;
+
+  assert.equal(AMMO_COIN_LIMIT_PER_STAGE, 2);
+  assert.equal(eng.getAmmoBoosterState().mode, 'coin');
+  assert.equal(eng.useBooster('ammo').ok, true);
+  assert.equal(eng.useBooster('ammo').ok, true);
+  assert.equal(save.coins, 140);
+  assert.equal(eng.ammo, baseAmmo + 4);
+
+  // 3rd attempt in same stage requires ad even though player still has coins!
+  assert.equal(eng.getAmmoBoosterState().mode, 'ad');
+  assert.equal(eng.useBooster('ammo').reason, 'needs_ad');
+  assert.equal(eng.useBooster('ammo', { viaAd: true }).ok, true);
+  assert.equal(save.coins, 140);
+  assert.equal(eng.ammo, baseAmmo + 6);
+
+  // Next stage resets coin limit
+  eng._loadStage(2);
+  assert.equal(eng.getAmmoBoosterState().mode, 'coin');
 });
 
 test('gold bonus bottle grants +12 coins and +3 score; ammo bottle grants +2 bullets', () => {
@@ -325,8 +406,8 @@ test('stage countdown timer expires to gameover and revive grants mercy time', (
   eng.step(0.05);
   assert.equal(eng.screen, SCREENS.GAMEOVER);
   assert.equal(eng.gameOverReason, 'timeout');
-  // Classic timed stage allows one-time revive with +6s mercy time
-  assert.equal(eng.reviveRun().ok, true);
+  // Classic timed stage allows one-time ad revive with +6s mercy time
+  assert.equal(eng.reviveRun({ viaAd: true }).ok, true);
   assert.equal(eng.screen, SCREENS.PLAYING);
   assert.ok(eng.stageTimer >= 6.0);
 });
@@ -455,9 +536,17 @@ test('storage round-trips rewarded ad counters cleanly', () => {
   data.adRewardDate = '2026-12-27';
   data.adsWatchedToday = 3;
   data.lastAdWatchedAt = 123456789;
+  data.missionSeedBestScore = 42;
+  data.missionSeedLevel = 6;
+  data.missionProgress.goldHits = 2;
+  data.missionProgress.stagesCleared = 5;
   persistSave(data, mem);
   const loaded = loadSave(mem);
   assert.equal(loaded.adRewardDate, '2026-12-27');
   assert.equal(loaded.adsWatchedToday, 3);
   assert.equal(loaded.lastAdWatchedAt, 123456789);
+  assert.equal(loaded.missionSeedBestScore, 42);
+  assert.equal(loaded.missionSeedLevel, 6);
+  assert.equal(loaded.missionProgress.goldHits, 2);
+  assert.equal(loaded.missionProgress.stagesCleared, 5);
 });
