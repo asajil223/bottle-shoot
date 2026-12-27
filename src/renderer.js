@@ -227,6 +227,7 @@ export class GameRenderer {
       if (pt.shape === 'ring') pt.size += dt * 240;
     }
     this.particles = this.particles.filter((p) => p.life > 0);
+    if (this.particles.length > 120) this.particles.splice(0, this.particles.length - 120);
     for (const f of this.flashes) f.life -= dt;
     this.flashes = this.flashes.filter((f) => f.life > 0);
     for (const pop of this.popups) { pop.life -= dt; pop.y -= dt * 58; }
@@ -427,18 +428,22 @@ export class GameRenderer {
     ctx.rotate(rad);
 
     if (laserActive) {
-      // Full-range tactical precision laser sight aligned directly to gun bore tip!
-      ctx.strokeStyle = 'rgba(255, 50, 75, 0.85)';
-      ctx.lineWidth = 3.5;
-      ctx.shadowColor = 'rgba(255, 40, 70, 0.9)';
-      ctx.shadowBlur = 10;
+      // Zero-cost layered tactical precision laser sight aligned directly to gun bore tip!
+      ctx.strokeStyle = 'rgba(255, 45, 70, 0.30)';
+      ctx.lineWidth = 8.5;
       ctx.beginPath();
       ctx.moveTo(startX, boreY);
       ctx.lineTo(520, boreY);
       ctx.stroke();
-      ctx.shadowBlur = 0;
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.strokeStyle = 'rgba(255, 50, 75, 0.9)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(startX, boreY);
+      ctx.lineTo(520, boreY);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(startX, boreY);

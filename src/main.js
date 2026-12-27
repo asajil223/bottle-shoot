@@ -115,6 +115,26 @@ let lastScoreVal = -1;
 let lastStageVal = -1;
 let lastTimerSec = -1;
 let lastBannerText = '';
+let lastStageTimerPct = -1;
+let lastStageTimerSec = -1;
+let lastStageTimerUrgent = null;
+let lastHasStageTimer = null;
+let saveDebounceTimer = null;
+
+function scheduleSave() {
+  clearTimeout(saveDebounceTimer);
+  saveDebounceTimer = setTimeout(() => {
+    saveDebounceTimer = null;
+    persistSave(save);
+  }, 150);
+}
+window.addEventListener('pagehide', () => {
+  if (saveDebounceTimer) {
+    clearTimeout(saveDebounceTimer);
+    saveDebounceTimer = null;
+    persistSave(save);
+  }
+});
 
 function showToast(msg) {
   el.toast.textContent = msg;
@@ -127,7 +147,7 @@ const engine = new BottleShootEngine({
   save,
   onEvent(ev) {
     if (ev.type === 'save') {
-      persistSave(save);
+      scheduleSave();
       syncHeaderStats();
       syncRewardDots();
       syncBoosters();
@@ -136,12 +156,10 @@ const engine = new BottleShootEngine({
     } else if (ev.type === 'coin_earned') {
       sound.play('coin', { streak: ev.streak || 1 });
       el.coinPill.classList.remove('bump');
-      void el.coinPill.offsetWidth;
-      el.coinPill.classList.add('bump');
+      requestAnimationFrame(() => el.coinPill.classList.add('bump'));
     } else if (ev.type === 'insufficient_coins') {
       el.coinPill.classList.remove('shake');
-      void el.coinPill.offsetWidth;
-      el.coinPill.classList.add('shake');
+      requestAnimationFrame(() => el.coinPill.classList.add('shake'));
       showToast('Not enough coins!');
     } else if (ev.type === 'toast') {
       showToast(ev.text);
@@ -351,14 +369,28 @@ function syncHud(force = false) {
     lastStageVal = engine.stage;
   }
 
-  // Per-stage countdown bar on Nightmare / Endless Hell timed waves
+  // Per-stage countdown bar — only write DOM when values actually change (no 60Hz layout churn!)
   const hasStageTimer = engine.stageTimerMax > 0 && (engine.screen === SCREENS.PLAYING || engine.screen === SCREENS.READY);
-  el.stageTimerWrap.classList.toggle('hidden', !hasStageTimer);
+  if (force || hasStageTimer !== lastHasStageTimer) {
+    el.stageTimerWrap.classList.toggle('hidden', !hasStageTimer);
+    lastHasStageTimer = hasStageTimer;
+  }
   if (hasStageTimer) {
-    const pct = Math.max(0, Math.min(100, (engine.stageTimer / engine.stageTimerMax) * 100));
-    el.stageTimerFill.style.width = `${pct}%`;
-    el.stageTimerText.textContent = `${Math.ceil(engine.stageTimer)}s`;
-    el.stageTimerWrap.classList.toggle('urgent', engine.stageTimer <= 4.0);
+    const pct = Math.round(Math.max(0, Math.min(100, (engine.stageTimer / engine.stageTimerMax) * 100)) * 2) / 2;
+    if (force || pct !== lastStageTimerPct) {
+      el.stageTimerFill.style.width = `${pct}%`;
+      lastStageTimerPct = pct;
+    }
+    const sec = Math.ceil(engine.stageTimer);
+    if (force || sec !== lastStageTimerSec) {
+      el.stageTimerText.textContent = `${sec}s`;
+      lastStageTimerSec = sec;
+    }
+    const urgent = engine.stageTimer <= 4.0;
+    if (force || urgent !== lastStageTimerUrgent) {
+      el.stageTimerWrap.classList.toggle('urgent', urgent);
+      lastStageTimerUrgent = urgent;
+    }
   }
 
   const tier = engine.feverTier;

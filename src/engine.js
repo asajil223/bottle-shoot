@@ -610,14 +610,15 @@ export class BottleShootEngine {
     this.fireCooldownTimer = gun.cooldown;
     this.muzzleKick = 1;
 
-    this.gunSpeedDeg = gun.recoilSpeed * this.gunDir;
+    // Smooth responsive recoil kickback (no harsh 920°/s hitch or sluggish hold)
+    const kickMag = Math.min(480, Math.abs(gun.recoilSpeed));
     this.recoilPhase = 1;
-    this.recoilHoldTimer = 0.085;
-    // Stage 8+: trigger pull reverses gun spin direction for intense arcade timing!
+    this.recoilHoldTimer = 0.04;
     if (this.gunFlipOnFire) {
+      // Stage 8+: cleanly flip spin direction CW <-> CCW right on trigger pull
       this.gunDir *= -1;
-      this.gunSpeedDeg = gun.recoilSpeed * this.gunDir;
     }
+    this.gunSpeedDeg = -kickMag * this.gunDir;
 
     const rad = (this.gunAngleDeg * Math.PI) / 180;
     const muzzleX = GUN_CENTER.x + Math.cos(rad) * BULLET_CONFIG.muzzleOffset;
@@ -854,9 +855,9 @@ export class BottleShootEngine {
         const penalized = this.missPenalty;
         if (penalized) {
           this.missSurgeTimer = 1.3;
-          this.redFlash = Math.max(this.redFlash, 0.35);
-          this.shakeTime = Math.max(this.shakeTime, 0.14);
-          this.shakeIntensity = Math.max(this.shakeIntensity, 8);
+          this.redFlash = Math.max(this.redFlash, 0.22);
+          this.shakeTime = Math.max(this.shakeTime, 0.08);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 4);
         }
         this.onEvent({ type: 'miss', penalized, x: Math.max(0, Math.min(LOGICAL_WIDTH, b.x)), y: Math.max(0, Math.min(LOGICAL_HEIGHT, b.y)) });
       }
@@ -898,9 +899,9 @@ export class BottleShootEngine {
         this.onEvent({ type: 'boss_hit', target, x: bullet.x, y: bullet.y });
       } else {
         target.alive = false;
-        this.hitStopTimer = 0.045;
-        this.shakeTime = 0.28;
-        this.shakeIntensity = 14;
+        this.hitStopTimer = 0.02;
+        this.shakeTime = 0.22;
+        this.shakeIntensity = 10;
         this.save.totalBossKills = (this.save.totalBossKills || 0) + 1;
         this.save.missionProgress.bossKills = (this.save.missionProgress.bossKills || 0) + 1;
         this._unlockAchievement('boss_slayer');

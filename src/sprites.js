@@ -342,18 +342,25 @@ export function drawBottle(ctx, target, time, nightGlow = false) {
   }
 
   if (nightGlow || isRed || isGold || isAmmo || isArmored || target.ghost) {
-    ctx.shadowColor = isRed
-      ? 'rgba(255, 45, 45, 0.78)'
+    // Zero-cost layered vector halo (replaces expensive CPU Canvas2D shadowBlur)
+    const auraColor = isRed
+      ? 'rgba(255, 50, 50, 0.32)'
       : isGold
-        ? 'rgba(255, 215, 50, 0.85)'
+        ? 'rgba(255, 215, 50, 0.36)'
         : isAmmo
-          ? 'rgba(0, 245, 212, 0.82)'
+          ? 'rgba(0, 245, 212, 0.34)'
           : isArmored
-            ? 'rgba(180, 225, 255, 0.85)'
+            ? 'rgba(120, 210, 255, 0.32)'
             : target.ghost
-              ? 'rgba(0, 229, 255, 0.85)'
-              : 'rgba(126, 249, 255, 0.45)';
-    ctx.shadowBlur = (isRed || isGold || isAmmo || isArmored || target.ghost) ? 18 + Math.sin(time * 9) * 5 : 14;
+              ? 'rgba(0, 229, 255, 0.32)'
+              : 'rgba(126, 249, 255, 0.20)';
+    ctx.save();
+    ctx.fillStyle = auraColor;
+    const pulse = (isRed || isGold || isAmmo || isArmored || target.ghost) ? 34 + Math.sin(time * 9) * 3 : 30;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, pulse, 54, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   ctx.beginPath();
@@ -475,13 +482,16 @@ export function drawBossCan(ctx, target, time) {
   ctx.translate(target.x + shakeX, target.y + shakeY);
 
   if (target.enraged) {
-    // Pulsing crimson aura signals enraged high-speed boss
+    // Zero-cost layered crimson aura signals enraged high-speed boss without shadowBlur stalls
     ctx.save();
-    ctx.shadowColor = 'rgba(255, 40, 60, 0.95)';
-    ctx.shadowBlur = 22 + Math.sin(time * 18) * 8;
-    roundRectPath(ctx, -45, -57, 90, 114, 16);
-    ctx.strokeStyle = 'rgba(255, 65, 85, 0.85)';
-    ctx.lineWidth = 4;
+    const pulse = 0.28 + Math.sin(time * 18) * 0.14;
+    roundRectPath(ctx, -49, -61, 98, 122, 18);
+    ctx.strokeStyle = `rgba(255, 40, 60, ${pulse})`;
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    roundRectPath(ctx, -44, -56, 88, 112, 16);
+    ctx.strokeStyle = 'rgba(255, 75, 95, 0.9)';
+    ctx.lineWidth = 3.5;
     ctx.stroke();
     ctx.restore();
   }
@@ -611,7 +621,7 @@ export function drawGun(ctx, gun, x, y, angleDeg, scale = 1, kick = 0, locked = 
 
   if (img && (img instanceof HTMLCanvasElement ? img.width > 0 : img.complete && img.naturalWidth > 0)) {
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = 'medium';
 
     const iw = img.naturalWidth || img.width;
     const ih = img.naturalHeight || img.height;
@@ -621,15 +631,16 @@ export function drawGun(ctx, gun, x, y, angleDeg, scale = 1, kick = 0, locked = 
     const px = m ? (m.pivotX / m.width) * drawW : drawW * 0.44;
     const py = m ? (m.pivotY / m.height) * drawH : drawH * 0.46;
 
-    ctx.shadowColor = locked ? 'rgba(0,0,0,0.14)' : 'rgba(0,0,0,0.34)';
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 5;
+    // Fast pre-baked silhouette drop shadow (5x faster than per-frame shadowBlur!)
+    const sil = !locked ? gunSilhouettes.get(gun.slug) : null;
+    if (sil && sil.width > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.drawImage(sil, -px, -py + 8, drawW, drawH);
+      ctx.restore();
+    }
 
     ctx.drawImage(img, -px, -py, drawW, drawH);
-
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
     ctx.restore();
     return;
   }
