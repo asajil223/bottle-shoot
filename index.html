@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body>
   <main class="viewport-frame">
@@ -23,19 +23,25 @@
       <!-- Top Persistent Utility Bar -->
       <header class="top-bar">
         <div class="top-left-cluster">
-          <button id="coin-pill" class="coin-pill coin-pill-btn" type="button" aria-label="Open Coin Store">
-            <span class="coin-stack" aria-hidden="true">
-              <svg viewBox="0 0 36 36" width="28" height="28">
-                <ellipse cx="18" cy="26" rx="13" ry="6" fill="#b87600" stroke="#3b2600" stroke-width="2"/>
-                <ellipse cx="18" cy="22" rx="13" ry="6" fill="#f2b705" stroke="#3b2600" stroke-width="2"/>
-                <ellipse cx="18" cy="17" rx="13" ry="6" fill="#b87600" stroke="#3b2600" stroke-width="2"/>
-                <ellipse cx="18" cy="13" rx="13" ry="6" fill="#ffd93b" stroke="#3b2600" stroke-width="2"/>
-                <polygon points="18,8.5 19.6,11.8 23.2,12.2 20.5,14.5 21.3,17.8 18,16 14.7,17.8 15.5,14.5 12.8,12.2 16.4,11.8" fill="#c98500"/>
-              </svg>
-            </span>
-            <span id="coin-count" class="tabular">0</span>
-            <span class="coin-plus-badge" aria-hidden="true">+</span>
-          </button>
+          <div class="coin-stack-col">
+            <button id="coin-pill" class="coin-pill coin-pill-btn" type="button" aria-label="Open Coin Store">
+              <span class="coin-stack" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="28" height="28">
+                  <ellipse cx="18" cy="26" rx="13" ry="6" fill="#b87600" stroke="#3b2600" stroke-width="2"/>
+                  <ellipse cx="18" cy="22" rx="13" ry="6" fill="#f2b705" stroke="#3b2600" stroke-width="2"/>
+                  <ellipse cx="18" cy="17" rx="13" ry="6" fill="#b87600" stroke="#3b2600" stroke-width="2"/>
+                  <ellipse cx="18" cy="13" rx="13" ry="6" fill="#ffd93b" stroke="#3b2600" stroke-width="2"/>
+                  <polygon points="18,8.5 19.6,11.8 23.2,12.2 20.5,14.5 21.3,17.8 18,16 14.7,17.8 15.5,14.5 12.8,12.2 16.4,11.8" fill="#c98500"/>
+                </svg>
+              </span>
+              <span id="coin-count" class="tabular">0</span>
+              <span class="coin-plus-badge" aria-hidden="true">+</span>
+            </button>
+            <div id="run-coin-pill" class="run-coin-pill hidden" aria-label="Coins earned this run">
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#d99000" stroke="#4a2e00" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="#ffd93b"/></svg>
+              <span id="run-coin-count" class="tabular">+0</span>
+            </div>
+          </div>
 
           <div id="xp-pill" class="xp-pill" aria-label="Player level">
             <span id="lvl-badge" class="lvl-num tabular">1</span>
@@ -426,16 +432,27 @@
           </div>
 
           <button id="btn-double-coins" class="btn-double-coins hidden" type="button" aria-label="Watch ad for 2x coins">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M5 4a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2H5zm5 4.2l6.2 3.8L10 15.8V8.2z"/></svg>
-            <span id="btn-double-coins-label">WATCH AD · 2X COINS</span>
+            <span class="ad-corner-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M5 4a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2H5zm5 4.2l6.2 3.8L10 15.8V8.2z"/></svg>
+              <span>AD</span>
+            </span>
+            <svg class="btn-coin-svg" viewBox="0 0 36 36" width="24" height="24" aria-hidden="true">
+              <ellipse cx="18" cy="24" rx="12" ry="5.5" fill="#b87600" stroke="#4a2800" stroke-width="2"/>
+              <ellipse cx="18" cy="18.5" rx="12" ry="5.5" fill="#f5b700" stroke="#4a2800" stroke-width="2"/>
+              <ellipse cx="18" cy="13" rx="12" ry="5.5" fill="#fff07a" stroke="#4a2800" stroke-width="2"/>
+            </svg>
+            <span id="btn-double-coins-label">2X COINS</span>
           </button>
 
-          <button id="btn-revive" class="rect-btn btn-revive-hero hidden" type="button">
-            <span class="ad-play-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5 4a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2H5zm5 4.2l6.2 3.8L10 15.8V8.2z"/></svg>
+          <button id="btn-revive" class="rect-btn btn-revive-hero hidden" type="button" aria-label="Watch ad to revive with 3 extra bullets">
+            <span id="btn-revive-ad-chip" class="ad-corner-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M5 4a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2H5zm5 4.2l6.2 3.8L10 15.8V8.2z"/></svg>
+              <span id="btn-revive-badge">AD</span>
             </span>
-            <span id="btn-revive-label" class="revive-label">WATCH AD · REVIVE +3</span>
-            <span id="btn-revive-badge" class="ad-mult-badge hidden">2x</span>
+            <span class="ad-play-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="#fff6c2" stroke="#234d00" stroke-width="1.4"><path d="M9 3c1.6 0 2.6 2 2.6 4.5V19h-5.2V7.5C6.4 5 7.4 3 9 3zm6 0c1.6 0 2.6 2 2.6 4.5V19h-5.2V7.5C12.4 5 13.4 3 15 3z"/></svg>
+            </span>
+            <span id="btn-revive-label" class="revive-label">REVIVE +3</span>
           </button>
 
           <div class="go-btn-single">
@@ -453,6 +470,6 @@
     </div>
   </main>
 
-  <script type="module" src="src/main.js?v=22"></script>
+  <script type="module" src="src/main.js?v=23"></script>
 </body>
 </html>

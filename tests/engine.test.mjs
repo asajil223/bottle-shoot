@@ -379,19 +379,20 @@ test('6 difficulty tiers escalate monotonically with unbounded speed and gun rot
   assert.ok(s50.extraRed >= 2);
 });
 
-test('every stage 1..60 guarantees solvable ammo >= total HP needed without huge surplus', () => {
+test('every stage 1..60 guarantees solvable ammo and honors equipped gun full magazine', () => {
   const save = createDefaultSave();
   const eng = new BottleShootEngine({ save, rng: makeRng([0.25, 0.75, 0.5]) });
   for (let st = 1; st <= 60; st++) {
     eng._loadStage(st);
     const totalHp = eng.targets.filter((t) => t.type !== 'red').reduce((acc, t) => acc + t.hp, 0);
     assert.ok(eng.maxAmmo >= totalHp, `Stage ${st} ammo ${eng.maxAmmo} < totalHp ${totalHp}`);
+    assert.ok(eng.maxAmmo >= eng.currentGun.ammo, `Stage ${st} must honor gun magazine ${eng.currentGun.ammo}`);
   }
-  // Stage 1 with Golden Sovereign (12 ammo) must NOT give 12 bullets for 2 bottles!
+  // Golden Sovereign (12 ammo in Shop) must deliver its FULL 12 bullets when equipped!
   save.unlockedGuns = [0, 11];
   eng.gunIndex = 11;
   eng._loadStage(1);
-  assert.ok(eng.maxAmmo <= 6, `Stage 1 ammo should stay tight, got ${eng.maxAmmo}`);
+  assert.equal(eng.maxAmmo, 12, `Golden Sovereign must give full 12 bullets, got ${eng.maxAmmo}`);
 });
 
 test('armored 2-HP bottle cracks on first hit and shatters on second hit', () => {

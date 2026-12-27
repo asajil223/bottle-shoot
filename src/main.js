@@ -33,6 +33,8 @@ const el = {
   gameShell: document.getElementById('game-shell'),
   coinPill: document.getElementById('coin-pill'),
   coinCount: document.getElementById('coin-count'),
+  runCoinPill: document.getElementById('run-coin-pill'),
+  runCoinCount: document.getElementById('run-coin-count'),
   lvlBadge: document.getElementById('lvl-badge'),
   lvlRank: document.getElementById('lvl-rank'),
   xpFill: document.getElementById('xp-fill'),
@@ -193,8 +195,7 @@ const engine = new BottleShootEngine({
       sound.play(ev.cue, { streak: engine.scorePower });
     } else if (ev.type === 'coin_earned') {
       sound.play('coin', { streak: ev.streak || 1 });
-      el.coinPill.classList.remove('bump');
-      requestAnimationFrame(() => el.coinPill.classList.add('bump'));
+      syncRunCoinPill(true);
     } else if (ev.type === 'insufficient_coins') {
       el.coinPill.classList.remove('shake');
       requestAnimationFrame(() => el.coinPill.classList.add('shake'));
@@ -269,6 +270,22 @@ window.__BOTTLE_SHOOT__ = {
 function syncSoundIcons() {
   el.iconSoundOn.classList.toggle('hidden', !save.soundEnabled);
   el.iconSoundOff.classList.toggle('hidden', save.soundEnabled);
+}
+
+function syncRunCoinPill(bump = false) {
+  if (!el.runCoinPill || !el.runCoinCount) return;
+  const s = engine.screen;
+  const inRun =
+    engine.mode === 'classic' &&
+    (s === SCREENS.READY || s === SCREENS.PLAYING || s === SCREENS.STAGE_CLEAR || s === SCREENS.PAUSED);
+  el.runCoinPill.classList.toggle('hidden', !inRun);
+  if (inRun) {
+    el.runCoinCount.textContent = `+${engine.pendingRunCoins || 0}`;
+    if (bump) {
+      el.runCoinPill.classList.remove('bump');
+      requestAnimationFrame(() => el.runCoinPill.classList.add('bump'));
+    }
+  }
 }
 
 function syncHeaderStats(skipCoins = false) {
@@ -497,6 +514,7 @@ function syncScreens() {
     syncArmory();
   }
   syncNavState();
+  syncRunCoinPill();
   syncBoosters();
   syncHud(true);
 }
@@ -546,11 +564,11 @@ function syncGameOver() {
     el.btnDoubleCoins.classList.toggle('empty', !canDouble && !alreadyDoubled);
     el.btnDoubleCoins.disabled = !canDouble;
     if (canDouble) {
-      el.btnDoubleCoinsLabel.textContent = `WATCH AD · 2X (+${engine.pendingRunCoins * 2})`;
+      el.btnDoubleCoinsLabel.textContent = `2X COINS (+${engine.pendingRunCoins * 2})`;
     } else if (alreadyDoubled) {
-      el.btnDoubleCoinsLabel.textContent = `2X SAVED · +${engine.runCoins}`;
+      el.btnDoubleCoinsLabel.textContent = `SAVED 2X · +${engine.runCoins}`;
     } else {
-      el.btnDoubleCoinsLabel.textContent = 'WATCH AD · 2X COINS (0)';
+      el.btnDoubleCoinsLabel.textContent = '2X COINS';
     }
   }
 
@@ -559,11 +577,11 @@ function syncGameOver() {
   if (st.required >= 2) {
     el.btnReviveLabel.textContent = `REVIVE +3 (${st.watched}/${st.required})`;
     el.btnReviveBadge.textContent = '2x AD';
-    el.btnReviveBadge.classList.remove('hidden');
   } else {
-    el.btnReviveLabel.textContent = 'WATCH AD · REVIVE +3';
-    el.btnReviveBadge.classList.add('hidden');
+    el.btnReviveLabel.textContent = 'REVIVE +3';
+    el.btnReviveBadge.textContent = 'AD';
   }
+  el.btnReviveBadge.classList.remove('hidden');
 }
 
 function syncStageDots() {

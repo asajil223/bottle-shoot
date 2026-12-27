@@ -100,10 +100,34 @@ html, body {
 
 .top-left-cluster {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   pointer-events: auto;
 }
+
+.coin-stack-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.run-coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(16, 40, 56, 0.86);
+  border: 1.5px solid #ffd13b;
+  border-radius: 999px;
+  padding: 2px 9px 2px 5px;
+  font-family: "Fredoka", "Rubik", sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  color: #ffe047;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+  transition: transform 140ms var(--ease-out);
+}
+.run-coin-pill.bump { transform: scale(1.16); }
 
 .coin-pill {
   display: inline-flex;
@@ -1178,23 +1202,53 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 }
 
 .btn-double-coins {
+  position: relative;
   width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 10px 14px;
-  border-radius: 14px;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 15px;
   border: 3px solid #5e2c00;
   background: linear-gradient(180deg, #ffe047, #f59e0b);
   color: #3b1c00;
   font-family: "Fredoka", "Rubik", sans-serif;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 18px;
   letter-spacing: 0.03em;
   cursor: pointer;
   box-shadow: 0 4px 0 #7a3c00, 0 8px 16px rgba(0, 0, 0, 0.22);
   transition: transform 120ms var(--ease-out), filter 120ms ease;
+}
+.btn-coin-svg {
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+.ad-corner-chip {
+  position: absolute;
+  top: -9px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff4b5c, #c9182b);
+  border: 2px solid #fff;
+  color: #fff;
+  font-family: "Rubik", sans-serif;
+  font-weight: 900;
+  font-size: 9.5px;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+  text-shadow: none;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.btn-double-coins.empty .ad-corner-chip,
+.btn-double-coins.claimed .ad-corner-chip {
+  display: none;
 }
 .btn-double-coins:active { transform: translateY(2px) scale(0.98); }
 .btn-double-coins.claimed {

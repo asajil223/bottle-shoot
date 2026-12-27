@@ -252,12 +252,9 @@ export function getDifficultyTier(stage) {
 }
 
 export function computeSolvableAmmo(gunAmmo, totalHpNeeded, ammoBuffer = 1) {
-  // Tight hardcore ammo budget — always solvable, but sloppy misses cost you the stage!
-  // High-tier weapons (10+ ammo) still earn a +1 precision grace round without trivializing waves.
-  const gunGrace = gunAmmo >= 10 ? 1 : 0;
-  const tightCap = totalHpNeeded + ammoBuffer + gunGrace;
-  if (tightCap < totalHpNeeded + ammoBuffer) return totalHpNeeded + ammoBuffer;
-  return totalHpNeeded + ammoBuffer >= gunAmmo ? totalHpNeeded + ammoBuffer : tightCap;
+  // Always honor the equipped gun's full magazine shown in the Shop,
+  // and scale up when a boss/armored wave needs more rounds to stay solvable.
+  return Math.max(gunAmmo, totalHpNeeded + ammoBuffer);
 }
 
 export const WAVE_TEMPLATES = Object.freeze({
