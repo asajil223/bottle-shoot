@@ -125,13 +125,33 @@ export class GameRenderer {
         this._spawnShatter(ev.x, ev.y, ['#ffffff', '#ffe066', '#9fb3c8'], 10);
         break;
 
+      case 'combo': {
+        const ringColor = ev.combo >= 4 ? '#ff6b1a' : ev.combo === 3 ? '#ffe047' : '#38bdf8';
+        this.particles.push({
+          x: ev.x, y: ev.y, vx: 0, vy: 0, rot: 0, vRot: 0, size: 18,
+          color: ringColor, life: 0.34, maxLife: 0.34, gravity: 0, shape: 'ring',
+        });
+        for (let i = 0; i < Math.min(12, 4 + ev.combo * 2); i++) {
+          const ang = (Math.PI * 2 * i) / Math.min(12, 4 + ev.combo * 2);
+          const spd = 110 + Math.random() * 140;
+          this.particles.push({
+            x: ev.x, y: ev.y,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 40,
+            rot: ang, vRot: (Math.random() - 0.5) * 10,
+            size: 6 + Math.random() * 5, color: ringColor,
+            life: 0.42, maxLife: 0.42, gravity: 240, shape: 'shard',
+          });
+        }
+        break;
+      }
+
       case 'score': {
-        const label = ev.feverTier === 3 ? 'FEVER!' : ev.feverTier === 2 ? 'FIRE!' : ev.scorePower >= 3 ? `x${ev.scorePower - 1}` : '';
+        const label = ev.combo >= 2 ? `${ev.combo}x COMBO!` : '';
         this.popups.push({
           x: ev.x, y: ev.y - 30,
-          text: label ? `+1 · ${label}` : '+1',
-          color: ev.feverTier === 3 ? '#ff9f1c' : ev.feverTier === 2 ? '#ffe047' : '#ffffff',
-          life: 0.65, maxLife: 0.65, size: ev.feverTier >= 2 ? 29 : 24,
+          text: label || '+1',
+          color: ev.combo >= 4 ? '#ff9f1c' : ev.combo === 3 ? '#ffe047' : ev.combo === 2 ? '#7dd3fc' : '#ffffff',
+          life: 0.72, maxLife: 0.72, size: ev.combo >= 4 ? 32 : ev.combo >= 2 ? 28 : 24,
         });
         break;
       }

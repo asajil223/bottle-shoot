@@ -303,6 +303,22 @@ test('+2 bullets booster allows 2 coin buys per stage then switches to rewarded 
   assert.equal(eng.getAmmoBoosterState().mode, 'coin');
 });
 
+test('combo shots award exact escalating coins: 2x=+5, 3x=+10, 4x=+20, 5x=+40', () => {
+  const save = createDefaultSave();
+  const combos = [];
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]), onEvent: (e) => { if (e.type === 'combo') combos.push([e.combo, e.coins]); } });
+  eng.startNewGame('classic');
+  eng.screen = SCREENS.PLAYING;
+  const hit = () => eng._addScoreAndStreak({ type: 'normal', x: 320, y: 199 }, 1, 10);
+  hit(); // 1st hit (no combo bonus yet)
+  hit(); // 2x combo -> +5
+  hit(); // 3x combo -> +10
+  hit(); // 4x combo -> +20
+  hit(); // 5x combo -> +40
+  assert.deepEqual(combos, [[2, 5], [3, 10], [4, 20], [5, 40]]);
+  assert.equal(eng.pendingRunCoins, 75);
+});
+
 test('gold bonus bottle grants +12 coins and +3 score; ammo bottle grants +2 bullets', () => {
   const save = createDefaultSave();
   save.coins = 0;

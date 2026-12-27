@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
   <main class="viewport-frame">
@@ -95,6 +95,10 @@
         <div id="hud-timer-badge" class="timer-badge hidden tabular">0:59</div>
 
         <div id="hud-banner" class="stage-banner hidden"></div>
+        <div id="combo-burst" class="combo-burst hidden" aria-live="polite">
+          <span id="combo-burst-title" class="combo-burst-title">2x COMBO!</span>
+          <span id="combo-burst-coins" class="combo-burst-coins tabular">+5 COINS</span>
+        </div>
 
         <div id="ready-prompt" class="ready-prompt hidden">
           <span>CLICK TO</span> <span class="accent-green">START</span>
@@ -470,6 +474,6 @@
     </div>
   </main>
 
-  <script type="module" src="src/main.js?v=23"></script>
+  <script type="module" src="src/main.js?v=24"></script>
 </body>
 </html>

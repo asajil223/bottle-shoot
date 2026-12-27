@@ -1080,11 +1080,13 @@ export class BottleShootEngine {
     const tierMult = this.difficultyTier ? this.difficultyTier.mult : 1;
     this._grantXp(Math.round(xpGain * tierMult));
 
-    // Classic mode drops coins on streak >= 3 (2x on Fire, 3x on Fever!) scaled by difficulty tier!
-    if (this.mode === 'classic' && this.scorePower >= 3) {
-      const mult = this.feverTier === 3 ? 3 : this.feverTier === 2 ? 2 : 1;
-      const baseCoin = target.type === 'boss' ? 2 : 1;
-      this._awardCoins(target, Math.max(1, Math.round(baseCoin * mult * tierMult)));
+    // Exact combo coin escalation: 2x -> +5, 3x -> +10, 4x -> +20, 5x -> +40, 6x+ -> +80
+    const combo = Math.max(0, this.scorePower - 1);
+    let comboCoins = 0;
+    if (this.mode === 'classic' && combo >= 2) {
+      comboCoins = Math.min(80, 5 * Math.pow(2, combo - 2));
+      this._awardCoins(target, comboCoins);
+      this.onEvent({ type: 'combo', combo, coins: comboCoins, x: target.x, y: target.y });
     }
 
     if (this.mode === 'classic' && this.score > this.save.bestScore) {
@@ -1099,6 +1101,8 @@ export class BottleShootEngine {
       type: 'score',
       score: this.score,
       scorePower: this.scorePower,
+      combo,
+      comboCoins,
       feverTier: this.feverTier,
       x: target.x,
       y: target.y,

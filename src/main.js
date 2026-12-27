@@ -91,6 +91,9 @@ const el = {
   hudTimerBadge: document.getElementById('hud-timer-badge'),
   hudAmmoPill: document.getElementById('hud-ammo-pill'),
   hudBanner: document.getElementById('hud-banner'),
+  comboBurst: document.getElementById('combo-burst'),
+  comboBurstTitle: document.getElementById('combo-burst-title'),
+  comboBurstCoins: document.getElementById('combo-burst-coins'),
   readyPrompt: document.getElementById('ready-prompt'),
   boostAmmo: document.getElementById('boost-ammo'),
   boostLaser: document.getElementById('boost-laser'),
@@ -143,6 +146,7 @@ const el = {
 
 let renderer = null;
 let toastTimer = null;
+let comboBurstTimer = null;
 let wheelAngle = 0;
 let wheelSpinning = false;
 let lastAmmoMax = -1;
@@ -183,6 +187,22 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2100);
 }
 
+function showComboBurst(combo, coins) {
+  if (!el.comboBurst || !el.comboBurstTitle || !el.comboBurstCoins) return;
+  const tierCls = combo >= 5 ? 'tier-5' : combo === 4 ? 'tier-4' : combo === 3 ? 'tier-3' : 'tier-2';
+  el.comboBurstTitle.textContent = combo >= 5 ? `${combo}x FEVER!` : `${combo}x COMBO!`;
+  el.comboBurstCoins.textContent = `+${coins} COINS`;
+  el.comboBurst.className = `combo-burst ${tierCls}`;
+  requestAnimationFrame(() => {
+    el.comboBurst.classList.add('pop');
+  });
+  clearTimeout(comboBurstTimer);
+  comboBurstTimer = setTimeout(() => {
+    el.comboBurst.classList.add('hidden');
+    el.comboBurst.classList.remove('pop');
+  }, 850);
+}
+
 const engine = new BottleShootEngine({
   save,
   onEvent(ev) {
@@ -193,6 +213,8 @@ const engine = new BottleShootEngine({
       syncBoosters();
     } else if (ev.type === 'sound') {
       sound.play(ev.cue, { streak: engine.scorePower });
+    } else if (ev.type === 'combo') {
+      showComboBurst(ev.combo, ev.coins);
     } else if (ev.type === 'coin_earned') {
       sound.play('coin', { streak: ev.streak || 1 });
       syncRunCoinPill(true);
