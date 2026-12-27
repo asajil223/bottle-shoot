@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  BULLET_CONFIG,
   GUNS,
   GUN_CENTER,
   REVIVE_COST,
@@ -36,12 +37,15 @@ test('sampleTrack stays strictly on rounded-rect bounds', () => {
   }
 });
 
-test('all 12 guns have valid prices, ammo (6..12), and rotation speeds', () => {
+test('all 12 guns have 10x prices (0..5500), ammo (6..12), and tight precision hitbox', () => {
   assert.equal(GUNS.length, 12);
   assert.equal(GUNS[0].price, 0);
+  assert.equal(GUNS[1].price, 500);
+  assert.equal(GUNS[5].price, 2500);
+  assert.equal(GUNS[11].price, 5500);
   assert.equal(GUNS[0].ammo, 6);
-  assert.equal(GUNS[11].price, 550);
   assert.equal(GUNS[11].ammo, 12);
+  assert.equal(BULLET_CONFIG.hitRadiusBonus, 3);
 });
 
 test('continuous 360 degree gun rotation steps monotonically without snapping or flipping', () => {
@@ -252,14 +256,19 @@ test('6 difficulty tiers escalate monotonically with unbounded speed and gun rot
   assert.ok(s50.extraRed >= 2);
 });
 
-test('every stage 1..60 guarantees solvable ammo >= total HP needed + buffer', () => {
+test('every stage 1..60 guarantees solvable ammo >= total HP needed without huge surplus', () => {
   const save = createDefaultSave();
   const eng = new BottleShootEngine({ save, rng: makeRng([0.25, 0.75, 0.5]) });
   for (let st = 1; st <= 60; st++) {
     eng._loadStage(st);
     const totalHp = eng.targets.filter((t) => t.type !== 'red').reduce((acc, t) => acc + t.hp, 0);
-    assert.ok(eng.maxAmmo >= totalHp + 1, `Stage ${st} ammo ${eng.maxAmmo} < totalHp ${totalHp} + 1`);
+    assert.ok(eng.maxAmmo >= totalHp, `Stage ${st} ammo ${eng.maxAmmo} < totalHp ${totalHp}`);
   }
+  // Stage 1 with Golden Sovereign (12 ammo) must NOT give 12 bullets for 2 bottles!
+  save.unlockedGuns = [0, 11];
+  eng.gunIndex = 11;
+  eng._loadStage(1);
+  assert.ok(eng.maxAmmo <= 6, `Stage 1 ammo should stay tight, got ${eng.maxAmmo}`);
 });
 
 test('armored 2-HP bottle cracks on first hit and shatters on second hit', () => {
@@ -355,4 +364,50 @@ test('difficulty tier multiplier scales XP earned in Hell vs Warmup', () => {
   e2._handleTargetHit(t2, { x: 320, y: 199 });
 
   assert.ok(s2.xp > s1.xp * 2, `Hell XP (${s2.xp}) should be >= 2x Warmup XP (${s1.xp})`);
+});
+
+test('stage 8+ reverses gun spin direction on every shot (gunFlipOnFire)', () => {
+  const save = createDefaultSave();
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
+  eng.startNewGame('classic');
+  eng._loadStage(8);
+  eng.screen = SCREENS.PLAYING;
+  assert.equal(eng.gunFlipOnFire, true);
+  assert.equal(eng.gunDir, 1);
+  eng.fire();
+  assert.equal(eng.gunDir, -1);
+  eng.fireCooldownTimer = 0;
+  eng.fire();
+  assert.equal(eng.gunDir, 1);
+});
+
+test('missing a shot on stage 4+ triggers panic speed surge penalty', () => {
+  const save = createDefaultSave();
+  const events = [];
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]), onEvent: (e) => events.push(e) });
+  eng.startNewGame('classic');
+  eng._loadStage(4);
+  eng.screen = SCREENS.PLAYING;
+  eng.targets = [
+    { id: 1, type: 'normal', dist: 0, x: 101, y: 199, angleDeg: 90, scale: 1, radius: 28, hp: 1, maxHp: 1, dir: 1, ghost: false, alpha: 1, variant: 0, alive: true, hitShake: 0 },
+  ];
+  eng.enemySpeed = 0;
+  eng.gunAngleDeg = 90; // shoot straight down at empty space
+  eng.fire();
+  for (let i = 0; i < 20; i++) eng.step(1 / 60);
+  assert.ok(eng.missSurgeTimer > 0.5);
+  assert.ok(events.some((e) => e.type === 'miss' && e.penalized));
+});
+
+test('boss can enrages at <= 50% HP and increases orbit speed', () => {
+  const save = createDefaultSave();
+  const events = [];
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]), onEvent: (e) => events.push(e) });
+  eng.startNewGame('classic');
+  eng._loadStage(6);
+  const boss = { id: 9, type: 'boss', x: 320, y: 199, hp: 4, maxHp: 6, enraged: false, alive: true, variant: 0 };
+  eng._handleTargetHit(boss, { x: 320, y: 199 });
+  assert.equal(boss.hp, 3);
+  assert.equal(boss.enraged, true);
+  assert.ok(events.some((e) => e.type === 'boss_enraged'));
 });

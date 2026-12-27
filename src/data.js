@@ -27,23 +27,23 @@ export const BULLET_CONFIG = Object.freeze({
   length: 92,
   width: 22,
   muzzleOffset: 68,
-  hitRadiusBonus: 15,
+  hitRadiusBonus: 3, // Tight precision hitbox — real shots must actually hit the bottle!
 });
 
-// Complete 12-gun roster matching original Construct 2 prices, ammo (6..12), rotation, recoil & sounds
+// Complete 12-gun roster — prices scaled 10x relative to the coin economy so unlocks feel genuinely earned
 export const GUNS = Object.freeze([
   { id: 0, name: 'Silver Revolver', slug: 'gun_0', style: 'revolver', price: 0, ammo: 6, baseRotSpeed: -148, recoilSpeed: -920, decelStep1: 26, cooldown: 0.28, sound: 'normal-gunshot', bulletColor: '#ff7b24', accent: '#dce4ee', secondary: '#262b33' },
-  { id: 1, name: 'Snub Peacemaker', slug: 'gun_1', style: 'snub', price: 50, ammo: 7, baseRotSpeed: -120, recoilSpeed: -650, decelStep1: 25, cooldown: 0.26, sound: 'normal-gunshot', bulletColor: '#ff9500', accent: '#e6c27a', secondary: '#5b3924' },
-  { id: 2, name: 'Scout Pistol', slug: 'gun_2', style: 'pistol', price: 100, ammo: 7, baseRotSpeed: -102, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'small-gun', bulletColor: '#2cd4ff', accent: '#7890a8', secondary: '#202630' },
-  { id: 3, name: 'Tactical Semi', slug: 'gun_3', style: 'tactical', price: 150, ammo: 8, baseRotSpeed: -102, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'small-gun', bulletColor: '#ffb703', accent: '#3e4c59', secondary: '#1c242b' },
-  { id: 4, name: 'Viper Rail', slug: 'gun_4', style: 'viper', price: 200, ammo: 8, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'normal-gunshot', bulletColor: '#59e07b', accent: '#59c97b', secondary: '#1f2c24' },
-  { id: 5, name: 'Desert Magnum', slug: 'gun_5', style: 'magnum', price: 250, ammo: 9, baseRotSpeed: -125, recoilSpeed: -650, decelStep1: 25, cooldown: 0.10, sound: 'short-gun-main', bulletColor: '#ff6b1a', accent: '#f0b86e', secondary: '#3c2a1d' },
-  { id: 6, name: 'Cobalt Repeater', slug: 'gun_6', style: 'repeater', price: 300, ammo: 9, baseRotSpeed: -125, recoilSpeed: -750, decelStep1: 25, cooldown: 0.10, sound: 'short-gun-main', bulletColor: '#48cae4', accent: '#3a86ff', secondary: '#1b2845' },
-  { id: 7, name: 'Crimson Burst', slug: 'gun_7', style: 'smg', price: 350, ammo: 10, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.06, sound: 'small-gun', bulletColor: '#ff4d6d', accent: '#e63946', secondary: '#2b1c20' },
-  { id: 8, name: 'Phantom Compact', slug: 'gun_8', style: 'compact', price: 400, ammo: 10, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.06, sound: 'small-gun', bulletColor: '#b8f04e', accent: '#90a4ae', secondary: '#1e272e' },
-  { id: 9, name: 'Outlaw Longbarrel', slug: 'gun_9', style: 'longbarrel', price: 450, ammo: 11, baseRotSpeed: -125, recoilSpeed: -650, decelStep1: 25, cooldown: 0.06, sound: 'normal-gunshot', bulletColor: '#ffd166', accent: '#cbd5e1', secondary: '#6b3e26' },
-  { id: 10, name: 'Ironclad Carbine', slug: 'gun_10', style: 'carbine', price: 500, ammo: 12, baseRotSpeed: -125, recoilSpeed: -500, decelStep1: 20, cooldown: 0.24, sound: 'short-gun-main', bulletColor: '#ff9f1c', accent: '#546e7a', secondary: '#263238' },
-  { id: 11, name: 'Golden Sovereign', slug: 'gun_11', style: 'golden', price: 550, ammo: 12, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.22, sound: 'short-gun-main', bulletColor: '#ffe047', accent: '#ffd13b', secondary: '#3a2b10' },
+  { id: 1, name: 'Snub Peacemaker', slug: 'gun_1', style: 'snub', price: 500, ammo: 7, baseRotSpeed: -120, recoilSpeed: -650, decelStep1: 25, cooldown: 0.26, sound: 'normal-gunshot', bulletColor: '#ff9500', accent: '#e6c27a', secondary: '#5b3924' },
+  { id: 2, name: 'Scout Pistol', slug: 'gun_2', style: 'pistol', price: 1000, ammo: 7, baseRotSpeed: -102, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'small-gun', bulletColor: '#2cd4ff', accent: '#7890a8', secondary: '#202630' },
+  { id: 3, name: 'Tactical Semi', slug: 'gun_3', style: 'tactical', price: 1500, ammo: 8, baseRotSpeed: -102, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'small-gun', bulletColor: '#ffb703', accent: '#3e4c59', secondary: '#1c242b' },
+  { id: 4, name: 'Viper Rail', slug: 'gun_4', style: 'viper', price: 2000, ammo: 8, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'normal-gunshot', bulletColor: '#59e07b', accent: '#59c97b', secondary: '#1f2c24' },
+  { id: 5, name: 'Desert Magnum', slug: 'gun_5', style: 'magnum', price: 2500, ammo: 9, baseRotSpeed: -125, recoilSpeed: -650, decelStep1: 25, cooldown: 0.10, sound: 'short-gun-main', bulletColor: '#ff6b1a', accent: '#f0b86e', secondary: '#3c2a1d' },
+  { id: 6, name: 'Cobalt Repeater', slug: 'gun_6', style: 'repeater', price: 3000, ammo: 9, baseRotSpeed: -125, recoilSpeed: -750, decelStep1: 25, cooldown: 0.10, sound: 'short-gun-main', bulletColor: '#48cae4', accent: '#3a86ff', secondary: '#1b2845' },
+  { id: 7, name: 'Crimson Burst', slug: 'gun_7', style: 'smg', price: 3500, ammo: 10, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.06, sound: 'small-gun', bulletColor: '#ff4d6d', accent: '#e63946', secondary: '#2b1c20' },
+  { id: 8, name: 'Phantom Compact', slug: 'gun_8', style: 'compact', price: 4000, ammo: 10, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.06, sound: 'small-gun', bulletColor: '#b8f04e', accent: '#90a4ae', secondary: '#1e272e' },
+  { id: 9, name: 'Outlaw Longbarrel', slug: 'gun_9', style: 'longbarrel', price: 4500, ammo: 11, baseRotSpeed: -125, recoilSpeed: -650, decelStep1: 25, cooldown: 0.06, sound: 'normal-gunshot', bulletColor: '#ffd166', accent: '#cbd5e1', secondary: '#6b3e26' },
+  { id: 10, name: 'Ironclad Carbine', slug: 'gun_10', style: 'carbine', price: 5000, ammo: 12, baseRotSpeed: -125, recoilSpeed: -500, decelStep1: 20, cooldown: 0.24, sound: 'short-gun-main', bulletColor: '#ff9f1c', accent: '#546e7a', secondary: '#263238' },
+  { id: 11, name: 'Golden Sovereign', slug: 'gun_11', style: 'golden', price: 5500, ammo: 12, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.22, sound: 'short-gun-main', bulletColor: '#ffe047', accent: '#ffd13b', secondary: '#3a2b10' },
 ]);
 
 export const THEMES = Object.freeze([
@@ -183,8 +183,13 @@ export function getDifficultyTier(stage) {
   return tier;
 }
 
-export function computeSolvableAmmo(gunAmmo, totalHpNeeded, ammoBuffer = 2) {
-  return Math.max(gunAmmo, totalHpNeeded + ammoBuffer);
+export function computeSolvableAmmo(gunAmmo, totalHpNeeded, ammoBuffer = 1) {
+  // Tight hardcore ammo budget — always solvable, but sloppy misses cost you the stage!
+  // High-tier weapons (10+ ammo) still earn a +1 precision grace round without trivializing waves.
+  const gunGrace = gunAmmo >= 10 ? 1 : 0;
+  const tightCap = totalHpNeeded + ammoBuffer + gunGrace;
+  if (tightCap < totalHpNeeded + ammoBuffer) return totalHpNeeded + ammoBuffer;
+  return totalHpNeeded + ammoBuffer >= gunAmmo ? totalHpNeeded + ammoBuffer : tightCap;
 }
 
 export const WAVE_TEMPLATES = Object.freeze({
@@ -207,66 +212,73 @@ export const WAVE_TEMPLATES = Object.freeze({
   ghostRun: { targets: [{ frac: 0.06, type: 'normal', ghost: true, scale: 0.88 }, { frac: 0.36, type: 'ammo' }, { frac: 0.64, type: 'normal', ghost: true, scale: 0.88 }, { frac: 0.86, type: 'red' }] },
   armoredGauntlet: { targets: [{ frac: 0.06, type: 'armored', hp: 2, scale: 0.92 }, { frac: 0.34, type: 'red', opposite: true }, { frac: 0.58, type: 'armored', hp: 2, scale: 0.92 }, { frac: 0.84, type: 'gold', scale: 0.86 }] },
   hellCrossfire: { targets: [{ frac: 0.05, type: 'armored', hp: 2, scale: 0.86 }, { frac: 0.26, type: 'red', opposite: true }, { frac: 0.46, type: 'normal', ghost: true, scale: 0.84 }, { frac: 0.66, type: 'red', opposite: true }, { frac: 0.84, type: 'armored', hp: 2, scale: 0.86 }] },
-  miniArmored2: { targets: [{ frac: 0.08, type: 'boss', hp: 2, variant: 0 }, { frac: 0.58, type: 'gold' }] },
-  miniArmored3: { targets: [{ frac: 0.08, type: 'boss', hp: 3, variant: 1 }, { frac: 0.56, type: 'ammo' }] },
-  bossMixRed: { targets: [{ frac: 0.08, type: 'boss', hp: 3, variant: 2 }, { frac: 0.58, type: 'red' }] },
-  twinBoss: { targets: [{ frac: 0.08, type: 'boss', hp: 4, variant: 3 }, { frac: 0.42, type: 'red', opposite: true }, { frac: 0.66, type: 'boss', hp: 3, variant: 5 }] },
-  target12: { targets: [{ frac: 0.08, type: 'boss', hp: 3, variant: 0 }] },
-  target13: { targets: [{ frac: 0.08, type: 'boss', hp: 5, variant: 1 }, { frac: 0.58, type: 'red' }] },
-  target14: { targets: [{ frac: 0.08, type: 'boss', hp: 7, variant: 2 }, { frac: 0.58, type: 'red', opposite: true }] },
-  target15: { targets: [{ frac: 0.08, type: 'boss', hp: 8, variant: 3 }, { frac: 0.46, type: 'red', opposite: true }, { frac: 0.74, type: 'ammo' }] },
-  target16: { targets: [{ frac: 0.08, type: 'boss', hp: 9, variant: 4 }, { frac: 0.44, type: 'red', opposite: true }, { frac: 0.74, type: 'red' }] },
-  target17: { targets: [{ frac: 0.08, type: 'boss', hp: 10, variant: 5 }, { frac: 0.42, type: 'armored', hp: 2, scale: 0.90 }, { frac: 0.72, type: 'red', opposite: true }] },
-  target18: { targets: [{ frac: 0.08, type: 'boss', hp: 12, variant: 6 }, { frac: 0.36, type: 'red', opposite: true }, { frac: 0.62, type: 'gold', ghost: true }, { frac: 0.84, type: 'red' }] },
+  miniArmored2: { targets: [{ frac: 0.08, type: 'boss', hp: 3, variant: 0 }, { frac: 0.54, type: 'red', opposite: true }, { frac: 0.78, type: 'gold', scale: 0.88 }] },
+  miniArmored3: { targets: [{ frac: 0.08, type: 'boss', hp: 4, variant: 1 }, { frac: 0.44, type: 'red', opposite: true }, { frac: 0.72, type: 'ammo', scale: 0.88 }] },
+  bossMixRed: { targets: [{ frac: 0.08, type: 'boss', hp: 4, variant: 2 }, { frac: 0.46, type: 'red', opposite: true }, { frac: 0.76, type: 'red' }] },
+  twinBoss: { targets: [{ frac: 0.08, type: 'boss', hp: 5, variant: 3 }, { frac: 0.42, type: 'red', opposite: true }, { frac: 0.66, type: 'boss', hp: 4, variant: 5 }] },
+  target12: { targets: [{ frac: 0.08, type: 'boss', hp: 5, variant: 0 }, { frac: 0.58, type: 'red', opposite: true }] },
+  target13: { targets: [{ frac: 0.08, type: 'boss', hp: 6, variant: 1 }, { frac: 0.46, type: 'red', opposite: true }, { frac: 0.76, type: 'red' }] },
+  target14: { targets: [{ frac: 0.08, type: 'boss', hp: 8, variant: 2 }, { frac: 0.58, type: 'red', opposite: true }] },
+  target15: { targets: [{ frac: 0.08, type: 'boss', hp: 9, variant: 3 }, { frac: 0.46, type: 'red', opposite: true }, { frac: 0.74, type: 'ammo' }] },
+  target16: { targets: [{ frac: 0.08, type: 'boss', hp: 10, variant: 4 }, { frac: 0.44, type: 'red', opposite: true }, { frac: 0.74, type: 'red' }] },
+  target17: { targets: [{ frac: 0.08, type: 'boss', hp: 12, variant: 5 }, { frac: 0.42, type: 'armored', hp: 2, scale: 0.86 }, { frac: 0.72, type: 'red', opposite: true }] },
+  target18: { targets: [{ frac: 0.08, type: 'boss', hp: 14, variant: 6 }, { frac: 0.36, type: 'red', opposite: true }, { frac: 0.62, type: 'gold', ghost: true }, { frac: 0.84, type: 'red' }] },
 });
 
 export function resolveStageWave(stage, rng = Math.random) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length) % arr.length];
   const tier = getDifficultyTier(stage);
 
-  // Smooth unbounded speed curve — never stops getting harder!
+  // Hardcore escalating speed curve — brisk right from Stage 1, ferocious past Stage 12!
   let baseSpeed;
-  if (stage <= 6) baseSpeed = 216 + (stage - 1) * 12;          // 216 .. 276
-  else if (stage <= 12) baseSpeed = 282 + (stage - 7) * 11;    // 282 .. 337
-  else if (stage <= 20) baseSpeed = 344 + (stage - 13) * 9;    // 344 .. 407
-  else if (stage <= 30) baseSpeed = 415 + (stage - 21) * 7.5;  // 415 .. 482
-  else baseSpeed = Math.min(680, 490 + Math.floor(Math.log2(stage - 29) * 36) + Math.floor((stage - 30) * 1.4));
+  if (stage <= 6) baseSpeed = 310 + (stage - 1) * 21;          // 310 .. 415
+  else if (stage <= 12) baseSpeed = 428 + (stage - 7) * 14;    // 428 .. 498
+  else if (stage <= 20) baseSpeed = 512 + (stage - 13) * 11;   // 512 .. 589
+  else if (stage <= 30) baseSpeed = 600 + (stage - 21) * 9;    // 600 .. 681
+  else baseSpeed = Math.min(880, 695 + Math.floor(Math.log2(stage - 29) * 38) + Math.floor((stage - 30) * 1.8));
 
-  // Gun rotation accelerates steadily with stage for genuine arcade tension
+  // Fast, aggressive gun sweep multiplier right out of the gate
   let gunRotMult;
-  if (stage <= 2) gunRotMult = 1.0;
-  else if (stage <= 6) gunRotMult = +(1.02 + (stage - 3) * 0.02).toFixed(2);
-  else if (stage <= 12) gunRotMult = +(1.10 + (stage - 7) * 0.016).toFixed(2);
-  else if (stage <= 20) gunRotMult = +(1.20 + (stage - 13) * 0.014).toFixed(2);
-  else if (stage <= 30) gunRotMult = +(1.32 + (stage - 21) * 0.013).toFixed(2);
-  else gunRotMult = Math.min(1.85, +(1.45 + (stage - 30) * 0.012).toFixed(2));
+  if (stage <= 2) gunRotMult = +(1.18 + (stage - 1) * 0.05).toFixed(2);
+  else if (stage <= 6) gunRotMult = +(1.26 + (stage - 3) * 0.035).toFixed(2);
+  else if (stage <= 12) gunRotMult = +(1.40 + (stage - 7) * 0.03).toFixed(2);
+  else if (stage <= 20) gunRotMult = +(1.58 + (stage - 13) * 0.025).toFixed(2);
+  else if (stage <= 30) gunRotMult = +(1.80 + (stage - 21) * 0.022).toFixed(2);
+  else gunRotMult = Math.min(2.55, +(2.04 + (stage - 30) * 0.015).toFixed(2));
 
-  const ammoBuffer = stage <= 6 ? 4 : stage <= 12 ? 3 : stage <= 25 ? 2 : 1;
-  const bossHpBonus = stage <= 18 ? 0 : Math.min(8, Math.floor((stage - 18) / 6));
+  const isBossStage = stage % 6 === 0;
+  // Tight precision ammo buffers: 2 spare early, 1 mid, 0 spare (perfect shots!) on Hell non-boss
+  const ammoBuffer = stage <= 6 ? 2 : stage <= 29 ? 1 : (isBossStage ? 1 : 0);
+  const bossHpBonus = stage <= 18 ? 0 : Math.min(10, Math.floor((stage - 18) / 6));
   const extraRed = stage >= 48 ? 2 : stage >= 37 ? 1 : 0;
 
-  // Dynamic modifiers scale cleanly by tier
-  const direction = stage >= 5 && stage % 2 === 1 ? -1 : 1;
-  const flipInterval = stage >= 31 ? Math.max(2.6, 3.8 - (stage - 31) * 0.04)
-    : stage >= 21 ? 4.2
+  // Brutal mechanics arrive early and stack relentlessly
+  const direction = stage >= 3 && stage % 2 === 1 ? -1 : 1;
+  const flipInterval = stage >= 31 ? Math.max(2.0, 3.0 - (stage - 31) * 0.03)
+    : stage >= 15 ? 3.2
+    : stage >= 5 ? 4.5
     : 0;
-  const speedPulse = stage >= 21 || (stage >= 7 && stage % 3 === 0);
-  const ghostMode = stage >= 34 && stage % 2 === 0;
-  const isBossStage = stage % 6 === 0;
-  const stageTimer = stage >= 31 ? (isBossStage ? 20 : 13)
-    : stage >= 21 ? (isBossStage ? 22 : Math.max(14, 18 - Math.floor((stage - 21) / 3)))
-    : stage >= 16 && isBossStage ? 24
+  const speedPulse = stage >= 3; // Surging rhythm starts at Stage 3!
+  const ghostMode = stage >= 10 && stage % 2 === 0;
+  const gunFlipOnFire = stage >= 8; // Trigger pulls reverse gun spin CW <-> CCW!
+  const missPenalty = stage >= 4;   // Missing a shot triggers a panic speed surge!
+  const targetScaleMult = stage <= 2 ? 0.96 : stage <= 6 ? 0.90 : stage <= 12 ? 0.85 : stage <= 20 ? 0.82 : 0.78;
+
+  const stageTimer = stage >= 31 ? (isBossStage ? 16 : 11)
+    : stage >= 21 ? (isBossStage ? 18 : Math.max(12, 15 - Math.floor((stage - 21) / 3)))
+    : stage >= 13 ? (isBossStage ? 19 : 15)
+    : stage >= 6 ? (isBossStage ? 20 : 16)
     : 0;
 
   let wave;
   let themeShift = stage % 6 === 5;
   let isBoss = isBossStage;
 
-  if (stage === 1) wave = pick(['enemy11', 'enemy12', 'enemy13']);
-  else if (stage === 2) wave = pick(['enemy21N', 'enemy22', 'enemy24']);
-  else if (stage === 3) { wave = 'miniArmored2'; isBoss = true; }
-  else if (stage === 4) wave = pick(['enemy33N', 'enemy34', 'miniArmored3']);
-  else if (stage === 5) wave = pick(['enemy24', 'enemy33N', 'bossMixRed']);
+  if (stage === 1) wave = pick(['enemy12', 'enemy13']); // Never a trivial 1-bottle Stage 1
+  else if (stage === 2) wave = pick(['enemy21N', 'oppositeWeave']); // Red trap danger on Stage 2
+  else if (stage === 3) { wave = 'miniArmored2'; isBoss = true; } // 3-HP Armored Can + opposite Red + Pulse!
+  else if (stage === 4) wave = pick(['armoredPair', 'oppositeWeave', 'miniArmored3']); // Shields + 2-Lane!
+  else if (stage === 5) wave = pick(['armoredPair', 'bossMixRed', 'enemy33N']); // Auto-Flip CW <-> CCW begins!
   else if (stage === 6) wave = 'target12';
   else if (stage === 12) wave = 'target13';
   else if (stage === 18) wave = 'target14';
@@ -277,14 +289,14 @@ export function resolveStageWave(stage, rng = Math.random) {
   else if (isBossStage) {
     wave = pick(['twinBoss', 'target16', 'target17', 'target18']);
   } else if (stage >= 31) {
-    wave = pick(['hellCrossfire', 'armoredGauntlet', 'twinBoss', 'ghostRun', 'enemy83N2', 'enemy73N2']);
+    wave = pick(['hellCrossfire', 'armoredGauntlet', 'twinBoss', 'ghostRun', 'enemy83N2']);
   } else if (stage >= 21) {
-    wave = pick(['armoredGauntlet', 'ghostRun', 'oppositeWeave', 'enemy73N2', 'enemy82N2', 'twinBoss']);
+    wave = pick(['hellCrossfire', 'armoredGauntlet', 'ghostRun', 'oppositeWeave', 'twinBoss']);
   } else if (stage >= 13) {
-    wave = pick(['armoredPair', 'oppositeWeave', 'enemy73N2', 'enemy74N1', 'enemy82N2', 'miniArmored3']);
+    wave = pick(['armoredGauntlet', 'armoredPair', 'ghostRun', 'oppositeWeave', 'enemy82N2', 'enemy73N2']);
   } else {
-    // Stages 7..11 (Sharpshooter)
-    wave = pick(['enemy33N', 'enemy73N2', 'enemy74N1', 'armoredPair', 'oppositeWeave', 'bossMixRed']);
+    // Stages 7..11 (Sharpshooter — Gun Flip on fire active!)
+    wave = pick(['armoredPair', 'oppositeWeave', 'ghostRun', 'enemy73N2', 'enemy74N1', 'bossMixRed']);
   }
 
   return {
@@ -302,6 +314,9 @@ export function resolveStageWave(stage, rng = Math.random) {
     bossHpBonus,
     extraRed,
     ghostMode,
+    gunFlipOnFire,
+    missPenalty,
+    targetScaleMult,
   };
 }
 

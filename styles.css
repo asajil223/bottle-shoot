@@ -433,6 +433,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 .mod-chip.armor { color: #38bdf8; border-color: rgba(56, 189, 248, 0.6); }
 .mod-chip.ghost { color: #c084fc; border-color: rgba(192, 132, 252, 0.6); }
 .mod-chip.timer { color: #fb7185; border-color: rgba(251, 113, 133, 0.6); }
+.mod-chip.spin { color: #fde047; border-color: rgba(253, 224, 71, 0.65); }
 
 .stage-timer-wrap {
   position: absolute;

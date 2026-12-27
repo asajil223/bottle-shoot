@@ -474,6 +474,18 @@ export function drawBossCan(ctx, target, time) {
   ctx.save();
   ctx.translate(target.x + shakeX, target.y + shakeY);
 
+  if (target.enraged) {
+    // Pulsing crimson aura signals enraged high-speed boss
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 40, 60, 0.95)';
+    ctx.shadowBlur = 22 + Math.sin(time * 18) * 8;
+    roundRectPath(ctx, -45, -57, 90, 114, 16);
+    ctx.strokeStyle = 'rgba(255, 65, 85, 0.85)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   ctx.save();
   ctx.translate(0, 8);
   roundRectPath(ctx, -40, -54, 80, 108, 16);

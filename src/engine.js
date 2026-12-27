@@ -95,9 +95,13 @@ export class BottleShootEngine {
     this.enemySpeed = 220;
     this.bossEmojiTimer = 0;
 
-    // Escalating challenge state (v3)
+    // Escalating challenge state (v4 hardcore)
     this.difficultyTier = getDifficultyTier(1);
     this.gunRotMult = 1.0;
+    this.gunDir = 1; // 1 = default baseRotSpeed sign (CCW), -1 = reversed (CW)
+    this.gunFlipOnFire = false;
+    this.missPenalty = false;
+    this.missSurgeTimer = 0;
     this.trackDir = 1;
     this.flipInterval = 0;
     this.flipTimer = 0;
@@ -446,6 +450,10 @@ export class BottleShootEngine {
 
     this.difficultyTier = info.tier;
     this.gunRotMult = info.gunRotMult;
+    this.gunDir = 1;
+    this.gunFlipOnFire = Boolean(info.gunFlipOnFire);
+    this.missPenalty = Boolean(info.missPenalty);
+    this.missSurgeTimer = 0;
     this.trackDir = info.direction;
     this.flipInterval = info.flipInterval;
     this.flipTimer = info.flipInterval;
@@ -506,6 +514,7 @@ export class BottleShootEngine {
       const variantIdx = isBoss
         ? (def.variant ?? 0)
         : Math.floor(this.rng() * BOTTLE_VARIANTS.length) % BOTTLE_VARIANTS.length;
+      const finalScale = (def.scale ?? 1) * (isBoss ? 1 : (info.targetScaleMult ?? 1));
       return {
         id: this.nextId++,
         type: def.type, // 'normal' | 'red' | 'gold' | 'ammo' | 'armored' | 'boss'
@@ -513,13 +522,14 @@ export class BottleShootEngine {
         x: pos.x,
         y: pos.y,
         angleDeg: pos.angleDeg,
-        scale: def.scale ?? 1,
-        radius: isBoss ? 56 : 36 * (def.scale ?? 1),
+        scale: finalScale,
+        radius: isBoss ? 46 : 28 * finalScale,
         hp,
         maxHp: hp,
         dir: def.opposite ? -1 : 1,
         opposite: Boolean(def.opposite),
         ghost,
+        enraged: false,
         phaseOffset: idx * 1.9,
         alpha: 1,
         variant: variantIdx,
@@ -542,6 +552,7 @@ export class BottleShootEngine {
     if (this.targets.some((t) => t.type === 'armored')) mods.push({ id: 'armor', label: 'SHIELD' });
     if (this.targets.some((t) => t.ghost)) mods.push({ id: 'ghost', label: 'GHOST' });
     if (this.stageTimerMax > 0) mods.push({ id: 'timer', label: `${Math.round(this.stageTimerMax)}s` });
+    if (this.gunFlipOnFire) mods.push({ id: 'spin', label: 'SPIN ⇄' });
     this.activeModifiers = mods;
 
     const hasRed = this.targets.some((t) => t.type === 'red');
@@ -599,9 +610,14 @@ export class BottleShootEngine {
     this.fireCooldownTimer = gun.cooldown;
     this.muzzleKick = 1;
 
-    this.gunSpeedDeg = gun.recoilSpeed;
+    this.gunSpeedDeg = gun.recoilSpeed * this.gunDir;
     this.recoilPhase = 1;
     this.recoilHoldTimer = 0.085;
+    // Stage 8+: trigger pull reverses gun spin direction for intense arcade timing!
+    if (this.gunFlipOnFire) {
+      this.gunDir *= -1;
+      this.gunSpeedDeg = gun.recoilSpeed * this.gunDir;
+    }
 
     const rad = (this.gunAngleDeg * Math.PI) / 180;
     const muzzleX = GUN_CENTER.x + Math.cos(rad) * BULLET_CONFIG.muzzleOffset;
@@ -715,9 +731,13 @@ export class BottleShootEngine {
       }
     }
 
-    // Speed pulse & ghost phase clock
-    this.pulsePhase += worldDt * 2.1;
-    this.pulseFactor = this.speedPulse ? 1 + Math.sin(this.pulsePhase) * 0.36 : 1;
+    // Speed pulse, miss penalty surge & enraged boss boost
+    if (this.missSurgeTimer > 0) this.missSurgeTimer = Math.max(0, this.missSurgeTimer - dt);
+    this.pulsePhase += worldDt * 2.4;
+    this.pulseFactor = this.speedPulse ? 1 + Math.sin(this.pulsePhase) * 0.40 : 1;
+    const surgeMult = this.missSurgeTimer > 0 ? 1.45 : 1;
+    const hasEnragedBoss = this.targets.some((t) => t.alive && t.type === 'boss' && t.enraged);
+    const enrageMult = hasEnragedBoss ? 1.32 : 1;
 
     // Smooth continuous 360° gun rotation
     this._updateGunRotation(worldDt);
@@ -725,7 +745,7 @@ export class BottleShootEngine {
     for (const t of this.targets) {
       if (!t.alive) continue;
       const moveDir = (t.dir ?? 1) * this.trackDir;
-      t.dist = (t.dist + this.enemySpeed * this.pulseFactor * moveDir * worldDt) % TRACK_PERIMETER;
+      t.dist = (t.dist + this.enemySpeed * this.pulseFactor * surgeMult * enrageMult * moveDir * worldDt) % TRACK_PERIMETER;
       const pos = sampleTrack(t.dist);
       t.x = pos.x;
       t.y = pos.y;
@@ -775,21 +795,25 @@ export class BottleShootEngine {
 
   _updateGunRotation(dt) {
     const gun = this.currentGun;
-    const baseSpeed = gun.baseRotSpeed * (this.gunRotMult || 1);
+    const dir = this.gunDir || 1;
+    const baseSpeed = gun.baseRotSpeed * (this.gunRotMult || 1) * dir;
     const tickScale = dt * 60;
 
     if (this.recoilPhase === 1) {
       this.recoilHoldTimer -= dt;
       if (this.recoilHoldTimer <= 0) this.recoilPhase = 2;
     } else if (this.recoilPhase === 2) {
-      if (this.gunSpeedDeg < -300) {
-        this.gunSpeedDeg += gun.decelStep1 * tickScale;
-      } else if (this.gunSpeedDeg < -200) {
-        this.gunSpeedDeg += 5 * tickScale;
-      } else if (this.gunSpeedDeg < baseSpeed) {
-        this.gunSpeedDeg += 1 * tickScale;
-      }
-      if (this.gunSpeedDeg >= baseSpeed) {
+      const mag = Math.abs(this.gunSpeedDeg);
+      const targetMag = Math.abs(baseSpeed);
+      if (mag > targetMag) {
+        const decel = mag > 300 ? gun.decelStep1 : mag > 200 ? 5 : 1;
+        const nextMag = Math.max(targetMag, mag - decel * tickScale);
+        this.gunSpeedDeg = Math.sign(baseSpeed) * nextMag;
+        if (nextMag <= targetMag) {
+          this.gunSpeedDeg = baseSpeed;
+          this.recoilPhase = 0;
+        }
+      } else {
         this.gunSpeedDeg = baseSpeed;
         this.recoilPhase = 0;
       }
@@ -827,7 +851,14 @@ export class BottleShootEngine {
       if (b.alive && (b.x < -30 || b.x > LOGICAL_WIDTH + 30 || b.y < -30 || b.y > LOGICAL_HEIGHT + 30)) {
         b.alive = false;
         this.scorePower = 1;
-        this.onEvent({ type: 'miss', x: Math.max(0, Math.min(LOGICAL_WIDTH, b.x)), y: Math.max(0, Math.min(LOGICAL_HEIGHT, b.y)) });
+        const penalized = this.missPenalty;
+        if (penalized) {
+          this.missSurgeTimer = 1.3;
+          this.redFlash = Math.max(this.redFlash, 0.35);
+          this.shakeTime = Math.max(this.shakeTime, 0.14);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 8);
+        }
+        this.onEvent({ type: 'miss', penalized, x: Math.max(0, Math.min(LOGICAL_WIDTH, b.x)), y: Math.max(0, Math.min(LOGICAL_HEIGHT, b.y)) });
       }
     }
     this.bullets = this.bullets.filter((b) => b.alive);
@@ -837,18 +868,7 @@ export class BottleShootEngine {
     this.shotsHit += 1;
 
     if (target.type === 'red') {
-      if (target.type === 'armored' && target.hp > 1) {
-      target.hp -= 1;
-      target.hitShake = 1;
-      this.shakeTime = 0.12;
-      this.shakeIntensity = 7;
-      this._addScoreAndStreak(target, 1, 10);
-      this.onEvent({ type: 'sound', cue: 'can-hit' });
-      this.onEvent({ type: 'armored_hit', target, x: bullet.x, y: bullet.y });
-      return;
-    }
-
-    target.alive = false;
+      target.alive = false;
       this.redFlash = 1;
       this.shakeTime = 0.4;
       this.shakeIntensity = 15;
@@ -864,6 +884,11 @@ export class BottleShootEngine {
       target.hitShake = 1;
       target.emojiText = target.hp > 0 ? 'shock' : 'dizzy';
       target.emojiTimer = 0.85;
+      if (target.hp > 0 && !target.enraged && target.hp <= Math.ceil(target.maxHp * 0.5)) {
+        target.enraged = true;
+        this.onEvent({ type: 'boss_enraged', target });
+        this.onEvent({ type: 'toast', text: 'BOSS ENRAGED! +SPEED' });
+      }
       this._addScoreAndStreak(target, 1, 8);
 
       if (target.hp > 0) {
@@ -872,18 +897,7 @@ export class BottleShootEngine {
         this.onEvent({ type: 'sound', cue: 'can-hit' });
         this.onEvent({ type: 'boss_hit', target, x: bullet.x, y: bullet.y });
       } else {
-        if (target.type === 'armored' && target.hp > 1) {
-      target.hp -= 1;
-      target.hitShake = 1;
-      this.shakeTime = 0.12;
-      this.shakeIntensity = 7;
-      this._addScoreAndStreak(target, 1, 10);
-      this.onEvent({ type: 'sound', cue: 'can-hit' });
-      this.onEvent({ type: 'armored_hit', target, x: bullet.x, y: bullet.y });
-      return;
-    }
-
-    target.alive = false;
+        target.alive = false;
         this.hitStopTimer = 0.045;
         this.shakeTime = 0.28;
         this.shakeIntensity = 14;

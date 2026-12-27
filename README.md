@@ -5,14 +5,20 @@ A high-craft, clean-room HTML5 Canvas arcade bottle-shooting game with 12 3D-ren
 ## Features
 
 - **Smooth 360° Gun Rotation & Recoil:** True continuous rotation around each firearm's center with physical kickback and muzzle-aligned aiming.
-- **12 Unlockable 3D Firearms (`assets/guns/`):** Transparent RGBA 3D weapon models from the Silver Revolver (`6` ammo) up to the Golden Sovereign (`12` ammo), with alpha-masked locked silhouettes in the 3D Arsenal.
+- **12 Unlockable 3D Firearms (`assets/guns/`):** Transparent RGBA 3D weapon models from the Silver Revolver (`0` coins, `6` ammo) up to the Golden Sovereign (`5,500` coins, `12` ammo — **10x prestige pricing** so unlocks feel earned), with alpha-masked locked silhouettes in the 3D Arsenal.
+- **Hardcore Precision Balance (v4):**
+  - Tightened collision hitboxes (`hitRadiusBonus: 3`, bottle radius `28`, boss radius `46`) so shots must actually land.
+  - Solvable but tight ammo budgets (no more 10-miss safety nets on early stages; `0` spare bullets on Hell non-boss waves!).
+  - **Gun Spin Reversal on Fire (`SPIN ⇄`)** from Stage 8+ (every shot flips gun rotation CW ↔ CCW).
+  - **Miss Penalty Speed Surge** from Stage 4+ (missing triggers a `1.3s` panic `+45%` orbit surge!).
+  - **Enraged Bosses** (dropping to `≤ 50% HP` triggers glowing crimson aura + `+32%` speed boost!).
 - **6-Tier Escalating Challenge System (Infinite Progression):**
-  - **WARMUP (1–2):** Classic targets, Gold Bonus Bottles (`+12` coins, `+3` score), Ammo Bonus Bottles (`+2` bullets), Red trap intro.
-  - **RISING (3–6):** Early Multi-Hit Armored Can (`Stage 3`), Reverse Orbit (`Stage 5`), Boss `MEGA` (`Stage 6`).
-  - **SHARP (7–12):** Smaller targets, Speed Pulse surges, multiple red traps, Boss `TURBO`.
-  - **DANGER (13–20):** Shielded `2-HP` glass bottles with fracture cracks, opposite-lane (`2-LANE`) red traps, Boss `NITRO`.
-  - **NIGHTMARE (21–30):** Auto-flipping track (`CW ↔ CCW`), Phase-Ghost shimmering bottles, per-stage countdown timers, Twin Bosses.
-  - **HELL (31+):** Unbounded speed/rotation scaling, up to `16 HP` bosses, extra counter-orbiting red traps, and `2.5x` coin/XP multipliers.
+  - **WARMUP (1–2):** Brisk `310–331 px/s`, `1.18–1.23x` gun spin, 2+ bottles, Red trap intro on Stage 2.
+  - **RISING (3–6):** Stage 3 Armored Can (`3 HP` + Speed Pulse), Stage 4 Shielded `2-HP` bottles + `2-LANE` Red trap, Stage 5 Auto-Flip track (`4.5s`), Stage 6 Boss `MEGA` (`5 HP`) + `20s` timer.
+  - **SHARP (7–12):** `428–498 px/s`, **Gun Spin Reversal on Fire** (`Stage 8+`), Phase-Ghost bottles (`Stage 10+`), `16s` stage timers, Boss `TURBO` (`6 HP`).
+  - **DANGER (13–20):** `512–589 px/s`, `3.2s` auto-flip, `15s` timers, Armored Gauntlets, Boss `NITRO` (`8 HP`).
+  - **NIGHTMARE (21–30):** `600–681 px/s`, `1.80–2.02x` gun spin, `12–18s` timers, Twin Bosses, Hell Crossfire.
+  - **HELL (31+):** Unbounded **`695 → 880 px/s`**, **`2.04–2.55x` gun spin**, `2.0s` auto-flip, `0` spare bullets on non-boss waves, up to `16 HP` enraged bosses, extra counter-orbiting red traps, and **`2.5x`** coin/XP multipliers.
 - **Retention & Economy:**
   - 7-Day Daily Bonus Streak
   - Daily Free Lucky Spin Wheel

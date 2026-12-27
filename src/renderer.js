@@ -156,7 +156,11 @@ export class GameRenderer {
         this.popups.push({
           x: ev.x < 100 ? 85 : ev.x > 540 ? 555 : ev.x,
           y: Math.max(120, Math.min(980, ev.y)),
-          text: 'MISS', color: 'rgba(255,255,255,0.75)', life: 0.48, maxLife: 0.48, size: 20,
+          text: ev.penalized ? 'SURGE!' : 'MISS',
+          color: ev.penalized ? '#ff5266' : 'rgba(255,255,255,0.75)',
+          life: ev.penalized ? 0.65 : 0.48,
+          maxLife: ev.penalized ? 0.65 : 0.48,
+          size: ev.penalized ? 25 : 20,
         });
         break;
 
