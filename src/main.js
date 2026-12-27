@@ -1289,24 +1289,40 @@ canvas.addEventListener('pointerdown', (e) => {
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'Enter') {
-    if (isLeavingTitle) return;
+    if (e.repeat || isLeavingTitle) {
+      e.preventDefault();
+      return;
+    }
+    if (hasAnyModalOpen()) {
+      e.preventDefault();
+      if (!el.modalAdPlayer.classList.contains('hidden') && !el.btnAdClaim.classList.contains('hidden')) {
+        el.btnAdClaim.click();
+      }
+      return;
+    }
     if (engine.screen === SCREENS.READY || engine.screen === SCREENS.PLAYING) {
       e.preventDefault();
       sound.unlock();
       engine.triggerAction();
-    } else if (engine.screen === SCREENS.TITLE && !hasAnyModalOpen()) {
+    } else if (engine.screen === SCREENS.TITLE) {
       e.preventDefault();
       unlockAndPlay(engine.mode);
     } else if (engine.screen === SCREENS.GAMEOVER) {
       e.preventDefault();
-      unlockAndPlay(engine.mode);
+      if (el.btnRevive && !el.btnRevive.classList.contains('hidden')) {
+        el.btnRevive.click();
+      } else {
+        settlePendingCoinsIfNeeded(el.overCoins);
+        unlockAndPlay(engine.mode);
+      }
     } else if (engine.screen === SCREENS.GUNS && e.code === 'Enter') {
       e.preventDefault();
-      engine.tryUnlockOrSelectGun(engine.armoryIndex);
+      handleArmoryPrimaryAction();
     }
   } else if (e.code === 'ArrowLeft' && engine.screen === SCREENS.GUNS) engine.stepArmory(-1);
   else if (e.code === 'ArrowRight' && engine.screen === SCREENS.GUNS) engine.stepArmory(1);
   else if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (hasAnyModalOpen()) return;
     if (engine.screen === SCREENS.PLAYING) engine.pause();
     else if (engine.screen === SCREENS.PAUSED) engine.resume();
   } else if (e.code === 'KeyM') el.btnSound.click();
