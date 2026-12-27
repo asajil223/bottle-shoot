@@ -151,6 +151,8 @@ let lastStageTimerPct = -1;
 let lastStageTimerSec = -1;
 let lastStageTimerUrgent = null;
 let lastHasStageTimer = null;
+let lastLaserActive = false;
+let lastSlowSec = 0;
 let saveDebounceTimer = null;
 
 function scheduleSave() {
@@ -394,15 +396,29 @@ function syncBoosters() {
   el.boostAmmo.classList.remove('active');
 
   const apply = (id, costEl, btnEl) => {
-    const owned = save.tokens[id] || 0;
-    if (owned > 0) {
-      costEl.textContent = `x${owned}`;
-      costEl.className = 'booster-cost free';
+    const isLaserOn = id === 'laser' && engine.laserActive;
+    const isSlowOn = id === 'slowmo' && engine.slowMoTimer > 0;
+    const isActive = isLaserOn || isSlowOn;
+    if (isLaserOn) {
+      costEl.textContent = 'ON';
+      costEl.className = 'booster-cost active-badge';
+    } else if (isSlowOn) {
+      costEl.textContent = `${Math.ceil(engine.slowMoTimer)}s`;
+      costEl.className = 'booster-cost active-badge tabular';
     } else {
-      costEl.textContent = `${BOOSTERS[id].price}`;
-      costEl.className = 'booster-cost tabular';
+      const owned = save.tokens[id] || 0;
+      if (owned > 0) {
+        costEl.textContent = `x${owned}`;
+        costEl.className = 'booster-cost free';
+      } else {
+        costEl.textContent = `${BOOSTERS[id].price}`;
+        costEl.className = 'booster-cost tabular';
+      }
     }
-    btnEl.classList.toggle('active', (id === 'laser' && engine.laserActive) || (id === 'slowmo' && engine.slowMoTimer > 0));
+    btnEl.disabled = isActive;
+    btnEl.classList.toggle('active', isActive);
+    if (isActive) btnEl.setAttribute('aria-disabled', 'true');
+    else btnEl.removeAttribute('aria-disabled');
   };
   apply('laser', el.costLaser, el.boostLaser);
   apply('slowmo', el.costSlowmo, el.boostSlowmo);
@@ -625,7 +641,10 @@ function syncHud(force = false) {
     el.hudBanner.classList.add('hidden');
   }
 
-  if (engine.slowMoTimer > 0 || engine.laserActive) {
+  const slowSec = Math.ceil(engine.slowMoTimer);
+  if (engine.laserActive !== lastLaserActive || slowSec !== lastSlowSec) {
+    lastLaserActive = engine.laserActive;
+    lastSlowSec = slowSec;
     syncBoosters();
   }
 }

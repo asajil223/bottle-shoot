@@ -838,8 +838,14 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   transition: transform 120ms var(--ease-out);
 }
-.booster-btn:active { transform: scale(0.94); }
-.booster-btn.active { border-color: #00f5d4; background: rgba(0, 95, 115, 0.9); }
+.booster-btn:not(:disabled):active { transform: scale(0.94); }
+.booster-btn.active,
+.booster-btn.active:disabled {
+  border-color: #00f5d4;
+  background: rgba(0, 95, 115, 0.94);
+  cursor: default;
+  opacity: 1;
+}
 .booster-icon { display: inline-flex; align-items: center; }
 .booster-cost {
   background: #ffd13b;
@@ -851,6 +857,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 }
 .booster-cost.free { background: #10b981; color: #fff; }
 .booster-cost.ad { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff; letter-spacing: 0.03em; }
+.booster-cost.active-badge { background: #00f5d4; color: #052e36; }
 
 /* ---------- 3D Gun Armory ---------- */
 .armory-panel {

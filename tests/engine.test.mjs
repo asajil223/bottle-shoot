@@ -187,6 +187,42 @@ test('boosters use free token first then coins (+2 bullets, laser, slowmo)', () 
   assert.equal(save.coins, 10);
 });
 
+test('laser and slowmo block repeated clicks while active with zero extra coin or token drain', () => {
+  const save = createDefaultSave();
+  save.coins = 200;
+  save.tokens = { ammo: 0, laser: 1, slowmo: 1 };
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
+  eng.startNewGame('classic');
+  eng.triggerAction();
+
+  // First laser uses token; rapid repeat taps must fail without spending coins
+  assert.equal(eng.useBooster('laser').ok, true);
+  assert.equal(save.tokens.laser, 0);
+  assert.equal(eng.useBooster('laser').reason, 'already_active');
+  assert.equal(eng.useBooster('laser').reason, 'already_active');
+  assert.equal(save.coins, 200);
+
+  // First slowmo uses token; rapid repeat taps must fail while timer > 0
+  assert.equal(eng.useBooster('slowmo').ok, true);
+  assert.equal(save.tokens.slowmo, 0);
+  assert.equal(eng.useBooster('slowmo').reason, 'already_active');
+  assert.equal(eng.useBooster('slowmo').reason, 'already_active');
+  assert.equal(save.coins, 200);
+
+  // Once slowmo expires, it can be purchased again
+  eng.slowMoTimer = 0;
+  assert.equal(eng.useBooster('slowmo').ok, true);
+  assert.equal(save.coins, 150);
+  assert.equal(eng.useBooster('slowmo').reason, 'already_active');
+  assert.equal(save.coins, 150);
+
+  // Next stage resets laser so it can be used again
+  eng._loadStage(2);
+  assert.equal(eng.laserActive, false);
+  assert.equal(eng.useBooster('laser').ok, true);
+  assert.equal(save.coins, 110);
+});
+
 test('ad-based revive requires 1 ad normally and 2 ads at score >= 25 or stage >= 50', () => {
   assert.equal(getReviveAdsRequired(10, 5), 1);
   assert.equal(getReviveAdsRequired(25, 5), 2);

@@ -302,6 +302,7 @@ export class BottleShootEngine {
       return { ok: false, reason: 'state' };
     }
     if (id === 'laser' && this.laserActive) return { ok: false, reason: 'already_active' };
+    if (id === 'slowmo' && this.slowMoTimer > 0) return { ok: false, reason: 'already_active' };
 
     if (id === 'ammo') {
       if (!viaAd) {
