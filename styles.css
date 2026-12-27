@@ -66,7 +66,7 @@ html, body {
 /* ---------- Toast Notification ---------- */
 .toast {
   position: absolute;
-  top: 10.5%;
+  top: 72%;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(12, 34, 52, 0.92);
@@ -880,7 +880,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 
 .stage-banner {
   position: absolute;
-  top: 11%;
+  top: 72%;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
