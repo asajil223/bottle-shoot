@@ -12,10 +12,10 @@ import {
   getRankTitle,
   xpForLevel,
 } from './data.js';
-import { BottleShootEngine, SCREENS } from './engine.js?v=20';
-import { GameRenderer } from './renderer.js?v=20';
-import { drawGun, drawSunburstCard, preloadGunAssets } from './sprites.js?v=20';
-import { loadSave, persistSave } from './storage.js?v=20';
+import { BottleShootEngine, SCREENS } from './engine.js';
+import { GameRenderer } from './renderer.js';
+import { drawGun, drawSunburstCard, preloadGunAssets } from './sprites.js';
+import { loadSave, persistSave } from './storage.js';
 
 const save = loadSave();
 const sound = new SoundEngine();
