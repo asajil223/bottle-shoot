@@ -1146,26 +1146,35 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   gap: 8px;
 }
 .go-meta-chip {
-  background: rgba(6, 26, 40, 0.48);
-  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: rgba(6, 26, 40, 0.54);
+  border: 2px solid rgba(255, 255, 255, 0.18);
   border-radius: 14px;
-  padding: 8px 10px;
-  display: flex;
-  align-items: center;
+  padding: 9px 10px;
+  display: grid;
+  grid-template-columns: auto auto;
   justify-content: center;
-  gap: 6px;
+  align-items: center;
+  column-gap: 7px;
+  row-gap: 1px;
+  text-align: center;
+}
+.go-meta-chip svg {
+  grid-row: span 2;
+  display: block;
 }
 .go-meta-lbl {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: #a9d9f5;
+  line-height: 1;
 }
 .go-meta-val {
   font-family: "Fredoka", "Rubik", sans-serif;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #fff;
+  line-height: 1.05;
 }
 
 .btn-double-coins {
@@ -1192,6 +1201,13 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   background: rgba(16, 185, 129, 0.24);
   border-color: #10b981;
   color: #a7f3d0;
+  box-shadow: none;
+  cursor: default;
+}
+.btn-double-coins.empty {
+  background: rgba(6, 26, 40, 0.55);
+  border-color: rgba(255, 209, 59, 0.35);
+  color: rgba(255, 232, 130, 0.72);
   box-shadow: none;
   cursor: default;
 }

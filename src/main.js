@@ -12,10 +12,10 @@ import {
   getRankTitle,
   xpForLevel,
 } from './data.js';
-import { BottleShootEngine, SCREENS } from './engine.js';
-import { GameRenderer } from './renderer.js';
-import { drawGun, drawSunburstCard, preloadGunAssets } from './sprites.js';
-import { loadSave, persistSave } from './storage.js';
+import { BottleShootEngine, SCREENS } from './engine.js?v=20';
+import { GameRenderer } from './renderer.js?v=20';
+import { drawGun, drawSunburstCard, preloadGunAssets } from './sprites.js?v=20';
+import { loadSave, persistSave } from './storage.js?v=20';
 
 const save = loadSave();
 const sound = new SoundEngine();
@@ -541,13 +541,16 @@ function syncGameOver() {
   const canDouble = engine.mode === 'classic' && engine.pendingRunCoins > 0 && !engine.runCoinsSettled;
   const alreadyDoubled = engine.mode === 'classic' && engine.runCoinsSettled && engine.runCoins > 0;
   if (el.btnDoubleCoins) {
-    el.btnDoubleCoins.classList.toggle('hidden', !canDouble && !alreadyDoubled);
+    el.btnDoubleCoins.classList.toggle('hidden', engine.mode !== 'classic');
     el.btnDoubleCoins.classList.toggle('claimed', alreadyDoubled);
-    el.btnDoubleCoins.disabled = alreadyDoubled;
+    el.btnDoubleCoins.classList.toggle('empty', !canDouble && !alreadyDoubled);
+    el.btnDoubleCoins.disabled = !canDouble;
     if (canDouble) {
       el.btnDoubleCoinsLabel.textContent = `WATCH AD · 2X (+${engine.pendingRunCoins * 2})`;
     } else if (alreadyDoubled) {
       el.btnDoubleCoinsLabel.textContent = `2X SAVED · +${engine.runCoins}`;
+    } else {
+      el.btnDoubleCoinsLabel.textContent = 'WATCH AD · 2X COINS (0)';
     }
   }
 
