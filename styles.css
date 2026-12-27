@@ -245,8 +245,21 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 }
 
 #screen-title {
-  padding-bottom: 26%;
+  padding-bottom: 19.5%;
 }
+
+.tap-to-play-prompt {
+  font-family: "Fredoka", "Rubik", sans-serif;
+  font-weight: 700;
+  font-size: clamp(23px, 4vh, 34px);
+  letter-spacing: 0.03em;
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(16, 40, 56, 0.78), 0 6px 14px rgba(0, 0, 0, 0.25);
+  margin-bottom: 12px;
+  pointer-events: none;
+  animation: pulseSoft 1.5s ease-in-out infinite;
+}
+.tap-to-play-prompt .accent-green { color: #9de535; }
 
 .overlay-screen button,
 .overlay-screen .armory-panel,
@@ -320,10 +333,10 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   transform: translateX(-50%);
   width: 92%;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 9px 12px;
   border-radius: 26px;
   background: rgba(10, 38, 56, 0.80);
   border: 2px solid rgba(255, 255, 255, 0.34);
@@ -365,6 +378,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
 }
 .nav-blue { background: linear-gradient(180deg, #38bdf8, #0284c7); }
+.nav-home { background: linear-gradient(180deg, #9de535, #4f9e0a); }
 .nav-orange { background: linear-gradient(180deg, #ffb703, #e67600); }
 
 .nav-label {
@@ -933,7 +947,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 }
 .modal-backdrop.modal-docked {
   background: rgba(8, 26, 38, 0.24);
-  padding: 72px 12px 128px;
+  padding: 72px 12px 112px;
 }
 .modal-backdrop.modal-ad-overlay {
   background: rgba(8, 26, 38, 0.56);

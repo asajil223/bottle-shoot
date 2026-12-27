@@ -55,6 +55,7 @@ const el = {
   bottomNav: document.getElementById('bottom-nav'),
   dotNavInv: document.getElementById('dot-nav-inv'),
   btnNavInventory: document.getElementById('btn-nav-inventory'),
+  btnNavHome: document.getElementById('btn-nav-home'),
   tabShopGuns: document.getElementById('tab-shop-guns'),
   tabShopCoins: document.getElementById('tab-shop-coins'),
   tabInvCollection: document.getElementById('tab-inv-collection'),
@@ -101,7 +102,6 @@ const el = {
   dotMissions: document.getElementById('dot-missions'),
   modeClassic: document.getElementById('mode-classic'),
   modeBattle: document.getElementById('mode-battle'),
-  btnPlay: document.getElementById('btn-play'),
   btnGuns: document.getElementById('btn-guns'),
   btnOpenDaily: document.getElementById('btn-open-daily'),
   btnOpenSpin: document.getElementById('btn-open-spin'),
@@ -456,7 +456,9 @@ function syncNavState() {
   const invOpen = !el.modalInventory.classList.contains('hidden');
   const coinsOpen = !el.modalCoins.classList.contains('hidden');
   const shopActive = (engine.screen === SCREENS.GUNS && !invOpen) || coinsOpen;
+  const homeActive = engine.screen === SCREENS.TITLE && !hasAnyModalOpen();
   if (el.btnNavInventory) el.btnNavInventory.classList.toggle('active', invOpen);
+  if (el.btnNavHome) el.btnNavHome.classList.toggle('active', homeActive);
   if (el.btnGuns) el.btnGuns.classList.toggle('active', shopActive);
 }
 
@@ -958,7 +960,7 @@ function runWheelSpin(viaAd = false) {
   requestAnimationFrame(animate);
 }
 
-el.btnPlay.addEventListener('click', () => unlockAndPlay(engine.mode));
+if (el.btnNavHome) el.btnNavHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
 if (el.btnArmoryPlay) el.btnArmoryPlay.addEventListener('click', () => unlockAndPlay(engine.mode));
 el.btnRetry.addEventListener('click', () => unlockAndPlay(engine.mode));
 el.btnPauseRestart.addEventListener('click', () => unlockAndPlay(engine.mode));
@@ -1134,6 +1136,10 @@ el.btnSound.addEventListener('click', () => {
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   sound.unlock();
+  if (engine.screen === SCREENS.TITLE && !hasAnyModalOpen()) {
+    unlockAndPlay(engine.mode);
+    return;
+  }
   engine.triggerAction();
 });
 

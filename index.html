@@ -191,6 +191,10 @@
 
         <div class="title-spacer"></div>
 
+        <div id="tap-to-play-prompt" class="tap-to-play-prompt" aria-hidden="true">
+          <span>TAP TO</span> <span class="accent-green">PLAY</span>
+        </div>
+
         <div class="mode-switch" role="tablist" aria-label="Game Mode">
           <button id="mode-classic" class="mode-pill active" type="button" role="tab" aria-selected="true">Classic</button>
           <button id="mode-battle" class="mode-pill" type="button" role="tab" aria-selected="false">Battle 59s</button>
@@ -233,7 +237,7 @@
         </div>
       </section>
 
-      <!-- PERSISTENT 3-BUTTON BOTTOM NAVIGATION DOCK (Home / Shop / Inventory / Daily / Spin / Quests / Coin Store) -->
+      <!-- PERSISTENT 3-BUTTON BOTTOM NAVIGATION DOCK (Inventory | Home | Shop) -->
       <nav id="bottom-nav" class="bottom-nav" aria-label="Main navigation">
         <button id="btn-nav-inventory" class="nav-side-btn" type="button" aria-label="Open Inventory and Quests">
           <span class="nav-icon-circle nav-blue">
@@ -246,10 +250,13 @@
           <span class="nav-label">Inventory</span>
         </button>
 
-        <button id="btn-play" class="circle-btn circle-btn-green btn-play-dock" type="button" aria-label="Play game">
-          <svg viewBox="0 0 24 24" width="46" height="46" fill="#f7ffea" style="margin-left:5px;">
-            <path d="M6 4.5v15a1.2 1.2 0 001.85 1.01l11.6-7.5a1.2 1.2 0 000-2.02L7.85 3.49A1.2 1.2 0 006 4.5z"/>
-          </svg>
+        <button id="btn-nav-home" class="nav-side-btn active" type="button" aria-label="Home">
+          <span class="nav-icon-circle nav-home">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="#fff">
+              <path d="M12 3.2L3 10.6v9.8a1 1 0 001 1h5.8v-6.2h4.4v6.2H20a1 1 0 001-1v-9.8L12 3.2z"/>
+            </svg>
+          </span>
+          <span class="nav-label">Home</span>
         </button>
 
         <button id="btn-guns" class="nav-side-btn" type="button" aria-label="Open Shop and Weapons">
