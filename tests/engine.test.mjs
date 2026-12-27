@@ -80,7 +80,7 @@ test('multi-hit armored target now starts right at Stage 3 and bosses every 6th 
   assert.equal(resolveStageWave(42, makeRng([0])).wave, 'target18');
   const s43 = resolveStageWave(43, makeRng([0]));
   assert.equal(s43.tier.id, 'hell');
-  assert.ok(s43.flipInterval > 0 && s43.stageTimer > 0 && s43.extraRed >= 1);
+  assert.ok(s43.flipInterval > 0 && s43.stageTimer === 0 && s43.extraRed >= 1);
 });
 
 test('fast 0.42s stage clear advances stage and grants XP level progress', () => {
@@ -452,23 +452,15 @@ test('nightmare auto-flip reverses track direction after flipInterval', () => {
   assert.equal(eng.trackDir, -initialDir);
 });
 
-test('stage countdown timer expires to gameover and revive grants mercy time', () => {
+test('classic stages have no countdown timer even at high difficulty tiers', () => {
   const save = createDefaultSave();
-  save.coins = 100;
   const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
   eng.startNewGame('classic');
-  eng._loadStage(22);
-  eng.screen = SCREENS.PLAYING;
-  assert.ok(eng.stageTimerMax > 0);
-  eng.stageTimer = 0.05;
-  eng.step(0.05);
-  eng.step(0.05);
-  assert.equal(eng.screen, SCREENS.GAMEOVER);
-  assert.equal(eng.gameOverReason, 'timeout');
-  // Classic timed stage allows one-time ad revive with +6s mercy time
-  assert.equal(eng.reviveRun({ viaAd: true }).ok, true);
-  assert.equal(eng.screen, SCREENS.PLAYING);
-  assert.ok(eng.stageTimer >= 6.0);
+  for (const st of [6, 13, 22, 31, 50]) {
+    eng._loadStage(st);
+    assert.equal(eng.stageTimerMax, 0, `Stage ${st} should have no per-stage countdown timer`);
+    assert.equal(eng.stageTimer, 0);
+  }
 });
 
 test('ghost target smoothly oscillates alpha between 0.24 and 1.0', () => {

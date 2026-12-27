@@ -329,11 +329,8 @@ export function resolveStageWave(stage, rng = Math.random) {
   const missPenalty = stage >= 4;   // Missing a shot triggers a panic speed surge!
   const targetScaleMult = stage <= 2 ? 0.96 : stage <= 6 ? 0.90 : stage <= 12 ? 0.85 : stage <= 20 ? 0.82 : 0.78;
 
-  const stageTimer = stage >= 31 ? (isBossStage ? 16 : 11)
-    : stage >= 21 ? (isBossStage ? 18 : Math.max(12, 15 - Math.floor((stage - 21) / 3)))
-    : stage >= 13 ? (isBossStage ? 19 : 15)
-    : stage >= 6 ? (isBossStage ? 20 : 16)
-    : 0;
+  // Classic progressive challenge has no per-stage countdown timer (Battle 59s stays timed).
+  const stageTimer = 0;
 
   let wave;
   let themeShift = stage % 6 === 5;
