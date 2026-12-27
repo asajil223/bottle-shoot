@@ -357,11 +357,6 @@ export class BottleShootEngine {
     const next = Math.max(0, Math.min(GUNS.length - 1, this.armoryIndex + delta));
     if (next === this.armoryIndex) return false;
     this.armoryIndex = next;
-    if (this.isGunUnlocked(next)) {
-      this.gunIndex = next;
-      this.save.selectedGun = next;
-      this.onEvent({ type: 'save' });
-    }
     this.onEvent({ type: 'sound', cue: 'touch-new' });
     this.onEvent({ type: 'armory_change', index: next });
     return true;
@@ -374,7 +369,8 @@ export class BottleShootEngine {
       this.gunIndex = index;
       this.save.selectedGun = index;
       this.onEvent({ type: 'save' });
-      this.onEvent({ type: 'sound', cue: 'touch-new' });
+      this.onEvent({ type: 'sound', cue: 'load-gun-new' });
+      this.onEvent({ type: 'toast', text: `Equipped ${gun.name}!` });
       return { ok: true, action: 'selected', gun };
     }
     if (this.save.coins >= gun.price) {

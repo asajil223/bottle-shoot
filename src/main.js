@@ -307,8 +307,8 @@ function syncArmory() {
 
   el.btnUnlockGun.classList.remove('rect-btn-blue', 'rect-btn-buy', 'rect-btn-locked');
   if (unlocked) {
-    el.btnUnlockGun.textContent = engine.gunIndex === gun.id ? 'EQUIPPED' : 'SELECT';
-    el.btnUnlockGun.classList.add('rect-btn-blue');
+    el.btnUnlockGun.textContent = engine.gunIndex === gun.id ? 'EQUIPPED' : 'EQUIP';
+    el.btnUnlockGun.classList.add(engine.gunIndex === gun.id ? 'rect-btn-blue' : 'rect-btn-buy');
   } else if (save.coins >= gun.price) {
     el.btnUnlockGun.textContent = `UNLOCK · ${gun.price}`;
     el.btnUnlockGun.classList.add('rect-btn-buy');
@@ -564,10 +564,26 @@ el.btnArmoryHome.addEventListener('click', () => { sound.play('touch-new'); engi
 el.btnPauseHome.addEventListener('click', () => { sound.play('touch-new'); engine.openTitle(); });
 el.btnOverHome.addEventListener('click', () => { sound.play('touch-new'); engine.openTitle(); });
 
+function handleArmoryPrimaryAction() {
+  sound.unlock();
+  const res = engine.tryUnlockOrSelectGun(engine.armoryIndex);
+  if (res.ok && res.action === 'selected') {
+    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+    persistSave(save);
+    engine.openTitle();
+    return;
+  }
+  if (res.ok && res.action === 'unlocked') {
+    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+    persistSave(save);
+  }
+  syncArmory();
+}
+
 el.btnGunPrev.addEventListener('click', () => engine.stepArmory(-1));
 el.btnGunNext.addEventListener('click', () => engine.stepArmory(1));
-el.btnUnlockGun.addEventListener('click', () => { sound.unlock(); engine.tryUnlockOrSelectGun(engine.armoryIndex); syncArmory(); });
-armoryCanvas.addEventListener('click', () => { sound.unlock(); engine.tryUnlockOrSelectGun(engine.armoryIndex); syncArmory(); });
+el.btnUnlockGun.addEventListener('click', handleArmoryPrimaryAction);
+armoryCanvas.addEventListener('click', handleArmoryPrimaryAction);
 
 el.boostAmmo.addEventListener('click', () => { sound.unlock(); engine.useBooster('ammo'); syncBoosters(); syncHud(true); });
 el.boostLaser.addEventListener('click', () => { sound.unlock(); engine.useBooster('laser'); syncBoosters(); });

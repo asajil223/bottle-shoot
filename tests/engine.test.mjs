@@ -411,3 +411,18 @@ test('boss can enrages at <= 50% HP and increases orbit speed', () => {
   assert.equal(boss.enraged, true);
   assert.ok(events.some((e) => e.type === 'boss_enraged'));
 });
+
+test('armory browsing does not auto-equip and equip selects gun cleanly', () => {
+  const save = createDefaultSave();
+  save.unlockedGuns = [0, 1];
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
+  eng.openArmory();
+  eng.stepArmory(1);
+  assert.equal(eng.armoryIndex, 1);
+  assert.equal(eng.gunIndex, 0); // browsing alone must NOT auto-equip
+  const res = eng.tryUnlockOrSelectGun(eng.armoryIndex);
+  assert.equal(res.ok, true);
+  assert.equal(res.action, 'selected');
+  assert.equal(eng.gunIndex, 1);
+  assert.equal(save.selectedGun, 1);
+});
