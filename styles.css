@@ -84,79 +84,88 @@ html, body {
   animation: bannerPop 220ms var(--ease-spring);
 }
 
-/* ---------- Top Bar ---------- */
+/* ---------- Top Bar (Consistent Single-Row Height & Alignment) ---------- */
 .top-bar {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  padding: 2.8% 3.2%;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   z-index: 60;
   pointer-events: none;
 }
 
 .top-left-cluster {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   pointer-events: auto;
 }
 
 .coin-stack-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 .run-coin-pill {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(16, 40, 56, 0.86);
+  background: rgba(16, 40, 56, 0.88);
   border: 1.5px solid #ffd13b;
   border-radius: 999px;
   padding: 2px 9px 2px 5px;
   font-family: "Fredoka", "Rubik", sans-serif;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #ffe047;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
   transition: transform 140ms var(--ease-out);
 }
 .run-coin-pill.bump { transform: scale(1.16); }
 
 .coin-pill {
+  height: 38px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(16, 40, 56, 0.78);
+  background: rgba(16, 40, 56, 0.82);
   border: 2.5px solid #132531;
   border-radius: 999px;
-  padding: 3px 14px 3px 4px;
+  padding: 0 10px 0 4px;
   min-width: 78px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
   font-weight: 800;
-  font-size: clamp(15px, 2.5vh, 20px);
+  font-size: 16px;
+  line-height: 1;
   color: #fff;
   transition: transform 160ms var(--ease-out);
 }
 
 .coin-pill.bump { transform: scale(1.12); }
 .coin-pill.shake { animation: shakeX 280ms ease; }
-.coin-stack { display: flex; align-items: center; margin-left: -2px; }
+.coin-stack { display: flex; align-items: center; margin-left: -1px; }
+.coin-stack svg { width: 25px; height: 25px; display: block; }
 
 .xp-pill {
+  height: 38px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(16, 40, 56, 0.72);
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(16, 40, 56, 0.78);
+  border: 2.5px solid rgba(255, 255, 255, 0.26);
   border-radius: 999px;
-  padding: 3px 10px 3px 3px;
+  padding: 0 11px 0 5px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
 .lvl-num {
@@ -166,31 +175,34 @@ html, body {
   background: linear-gradient(180deg, #ffe047, #f59e0b);
   color: #3b2200;
   font-weight: 900;
-  font-size: 13px;
+  font-size: 12.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
-.xp-bar-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 56px; }
-.lvl-rank { font-size: 9px; font-weight: 800; line-height: 1; color: #e2f5ff; letter-spacing: 0.03em; }
+.xp-bar-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 56px; }
+.lvl-rank { font-size: 9.5px; font-weight: 800; line-height: 1; color: #e2f5ff; letter-spacing: 0.03em; white-space: nowrap; }
 .xp-track { width: 100%; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
 .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #87e61a, #ffd93b); border-radius: 99px; transition: width 260ms var(--ease-out); }
 
-.top-actions { display: flex; align-items: center; gap: 7px; pointer-events: auto; }
+.top-actions { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
 
 .icon-btn {
-  width: clamp(38px, 5.4vh, 48px);
-  height: clamp(38px, 5.4vh, 48px);
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  border: 3px solid var(--ink);
+  border: 2.5px solid var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.45);
   transition: transform 140ms var(--ease-out);
 }
+.icon-btn svg { width: 18px; height: 18px; }
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn-orange { background: linear-gradient(180deg, var(--orange-top), var(--orange-bot)); }
 .icon-btn-blue { background: linear-gradient(180deg, var(--blue-top), var(--blue-bot)); }
@@ -670,9 +682,20 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 .hud-overlay { position: absolute; inset: 0; z-index: 15; pointer-events: none; }
 .hud-overlay:not(.hidden) { animation: hudFadeIn 320ms var(--ease-out); }
 
+.hud-stage-top {
+  position: absolute;
+  top: 8.6%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
 .hud-score-wrap {
   position: absolute;
-  top: 19.2%;
+  top: 23.2%;
   left: 0;
   right: 0;
   display: flex;
@@ -770,7 +793,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 
 .stage-timer-wrap {
   position: absolute;
-  top: 40.3%;
+  top: 38.6%;
   left: 50%;
   transform: translateX(-50%);
   width: clamp(148px, 26vh, 196px);
@@ -811,7 +834,7 @@ button:focus-visible { outline: 3px solid #ffe047; outline-offset: 3px; }
 
 .ammo-pill {
   position: absolute;
-  top: 34.6%;
+  top: 32.2%;
   left: 50%;
   transform: translateX(-50%);
   min-width: clamp(150px, 28vh, 210px);

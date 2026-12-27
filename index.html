@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <main class="viewport-frame">
@@ -74,10 +74,7 @@
 
       <!-- Active Gameplay HUD -->
       <section id="hud-overlay" class="hud-overlay hidden" aria-live="polite">
-        <div class="hud-score-wrap">
-          <div class="score-pill">
-            <span id="hud-score" class="tabular">0</span>
-          </div>
+        <div class="hud-stage-top">
           <div class="stage-row">
             <span id="hud-stage-badge" class="stage-badge tabular">STAGE 1</span>
             <span id="hud-tier-badge" class="tier-badge">WARMUP</span>
@@ -85,6 +82,12 @@
           </div>
           <div id="stage-dots" class="stage-dots" aria-label="Stage milestone progress"></div>
           <div id="hud-mod-row" class="mod-row" aria-label="Active stage challenges"></div>
+        </div>
+
+        <div class="hud-score-wrap">
+          <div class="score-pill">
+            <span id="hud-score" class="tabular">0</span>
+          </div>
         </div>
 
         <div id="hud-ammo-pill" class="ammo-pill" aria-label="Remaining bullets"></div>
@@ -474,6 +477,6 @@
     </div>
   </main>
 
-  <script type="module" src="src/main.js?v=24"></script>
+  <script type="module" src="src/main.js?v=25"></script>
 </body>
 </html>
