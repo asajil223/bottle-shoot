@@ -9,6 +9,7 @@ export class SoundEngine {
     this._noiseBuffer = null;
     this._musicTimer = null;
     this._musicStep = 0;
+    this._musicPaused = false;
   }
 
   _ensureContext() {
@@ -253,7 +254,7 @@ export class SoundEngine {
     const bassLine = [196, 0, 246.94, 0, 293.66, 0, 246.94, 0, 164.81, 0, 220, 0, 261.63, 0, 220, 0];
     const leadLine = [392, 0, 493.88, 587.33, 0, 493.88, 392, 0, 329.63, 0, 392, 440, 523.25, 0, 440, 0];
     this._musicTimer = window.setInterval(() => {
-      if (!this.soundEnabled || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (this._musicPaused || !this.soundEnabled || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const idx = this._musicStep % bassLine.length;
       if (bassLine[idx] > 0) {
@@ -278,6 +279,10 @@ export class SoundEngine {
       }
       this._musicStep += 1;
     }, 220);
+  }
+
+  setMusicPaused(paused) {
+    this._musicPaused = Boolean(paused);
   }
 
   stopMusic() {

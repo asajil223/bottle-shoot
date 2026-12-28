@@ -36,37 +36,118 @@ export const GUNS = Object.freeze([
   { id: 1, name: 'Snub Peacemaker', slug: 'gun_1', style: 'snub', price: 500, ammo: 7, baseRotSpeed: -120, recoilSpeed: -650, decelStep1: 25, cooldown: 0.26, sound: 'normal-gunshot', bulletColor: '#ff9500', accent: '#e6c27a', secondary: '#5b3924' },
   { id: 2, name: 'Scout Pistol', slug: 'gun_2', style: 'pistol', price: 1000, ammo: 7, baseRotSpeed: -102, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'small-gun', bulletColor: '#2cd4ff', accent: '#7890a8', secondary: '#202630' },
   { id: 3, name: 'Tactical Semi', slug: 'gun_3', style: 'tactical', price: 1500, ammo: 8, baseRotSpeed: -102, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'small-gun', bulletColor: '#ffb703', accent: '#3e4c59', secondary: '#1c242b' },
-  { id: 4, name: 'Viper Rail', slug: 'gun_4', style: 'viper', price: 2000, ammo: 8, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'normal-gunshot', bulletColor: '#59e07b', accent: '#59c97b', secondary: '#1f2c24' },
-  { id: 5, name: 'Desert Magnum', slug: 'gun_5', style: 'magnum', price: 2500, ammo: 9, baseRotSpeed: -125, recoilSpeed: -650, decelStep1: 25, cooldown: 0.10, sound: 'short-gun-main', bulletColor: '#ff6b1a', accent: '#f0b86e', secondary: '#3c2a1d' },
-  { id: 6, name: 'Cobalt Repeater', slug: 'gun_6', style: 'repeater', price: 3000, ammo: 9, baseRotSpeed: -125, recoilSpeed: -750, decelStep1: 25, cooldown: 0.10, sound: 'short-gun-main', bulletColor: '#48cae4', accent: '#3a86ff', secondary: '#1b2845' },
-  { id: 7, name: 'Crimson Burst', slug: 'gun_7', style: 'smg', price: 3500, ammo: 10, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.06, sound: 'small-gun', bulletColor: '#ff4d6d', accent: '#e63946', secondary: '#2b1c20' },
-  { id: 8, name: 'Phantom Compact', slug: 'gun_8', style: 'compact', price: 4000, ammo: 10, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.06, sound: 'small-gun', bulletColor: '#b8f04e', accent: '#90a4ae', secondary: '#1e272e' },
-  { id: 9, name: 'Outlaw Longbarrel', slug: 'gun_9', style: 'longbarrel', price: 4500, ammo: 11, baseRotSpeed: -125, recoilSpeed: -650, decelStep1: 25, cooldown: 0.06, sound: 'normal-gunshot', bulletColor: '#ffd166', accent: '#cbd5e1', secondary: '#6b3e26' },
-  { id: 10, name: 'Ironclad Carbine', slug: 'gun_10', style: 'carbine', price: 5000, ammo: 12, baseRotSpeed: -125, recoilSpeed: -500, decelStep1: 20, cooldown: 0.24, sound: 'short-gun-main', bulletColor: '#ff9f1c', accent: '#546e7a', secondary: '#263238' },
-  { id: 11, name: 'Golden Sovereign', slug: 'gun_11', style: 'golden', price: 5500, ammo: 12, baseRotSpeed: -125, recoilSpeed: -550, decelStep1: 25, cooldown: 0.22, sound: 'short-gun-main', bulletColor: '#ffe047', accent: '#ffd13b', secondary: '#3a2b10' },
+  { id: 4, name: 'Viper Rail', slug: 'gun_4', style: 'viper', price: 2000, ammo: 8, baseRotSpeed: -122, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'normal-gunshot', bulletColor: '#59e07b', accent: '#59c97b', secondary: '#1f2c24' },
+  { id: 5, name: 'Desert Magnum', slug: 'gun_5', style: 'magnum', price: 2500, ammo: 9, baseRotSpeed: -120, recoilSpeed: -650, decelStep1: 25, cooldown: 0.10, sound: 'short-gun-main', bulletColor: '#ff6b1a', accent: '#f0b86e', secondary: '#3c2a1d' },
+  { id: 6, name: 'Cobalt Repeater', slug: 'gun_6', style: 'repeater', price: 3000, ammo: 9, baseRotSpeed: -118, recoilSpeed: -750, decelStep1: 25, cooldown: 0.09, sound: 'short-gun-main', bulletColor: '#48cae4', accent: '#3a86ff', secondary: '#1b2845' },
+  { id: 7, name: 'Crimson Burst', slug: 'gun_7', style: 'smg', price: 3500, ammo: 10, baseRotSpeed: -116, recoilSpeed: -550, decelStep1: 25, cooldown: 0.06, sound: 'small-gun', bulletColor: '#ff4d6d', accent: '#e63946', secondary: '#2b1c20' },
+  { id: 8, name: 'Phantom Compact', slug: 'gun_8', style: 'compact', price: 4000, ammo: 10, baseRotSpeed: -114, recoilSpeed: -550, decelStep1: 25, cooldown: 0.06, sound: 'small-gun', bulletColor: '#b8f04e', accent: '#90a4ae', secondary: '#1e272e' },
+  { id: 9, name: 'Outlaw Longbarrel', slug: 'gun_9', style: 'longbarrel', price: 4500, ammo: 11, baseRotSpeed: -112, recoilSpeed: -650, decelStep1: 25, cooldown: 0.06, sound: 'normal-gunshot', bulletColor: '#ffd166', accent: '#cbd5e1', secondary: '#6b3e26' },
+  { id: 10, name: 'Ironclad Carbine', slug: 'gun_10', style: 'carbine', price: 5000, ammo: 12, baseRotSpeed: -110, recoilSpeed: -500, decelStep1: 24, cooldown: 0.12, sound: 'short-gun-main', bulletColor: '#ff9f1c', accent: '#546e7a', secondary: '#263238' },
+  { id: 11, name: 'Golden Sovereign', slug: 'gun_11', style: 'golden', price: 5500, ammo: 12, baseRotSpeed: -108, recoilSpeed: -550, decelStep1: 25, cooldown: 0.10, sound: 'short-gun-main', bulletColor: '#ffe047', accent: '#ffd13b', secondary: '#3a2b10' },
 ]);
 
 export const THEMES = Object.freeze([
   {
-    id: 0, name: 'Alpine Ice', skyTop: '#0288d1', skyMid: '#4fc3f7', skyBottom: '#c9f5b8',
-    treeColor: '#0e586e', hillBack: '#7fd6ff', hillFront: '#e6f9ff', iceTop: '#4ed1fa',
-    iceBand: '#1099d6', iceDeep: '#0a71a8', trackOuter: '#7a5c18', trackMid: '#f6d86b',
-    trackHighlight: '#fff6c2', cloudColor: 'rgba(255,255,255,0.72)', particleType: 'snow',
-    rayColor: 'rgba(255,255,255,0.12)', nightGlow: false,
+    id: 0, name: 'Midnight Frost',
+    skyTop: '#030b1a', skyMid: '#071f3b', skyDeep: '#0d3b5c', skyBottom: '#156678',
+    auroraA: 'rgba(45, 212, 191, 0.18)', auroraB: 'rgba(56, 189, 248, 0.14)',
+    mountainFar: '#08233d', mountainMid: '#061a30',
+    treeColor: '#030e1c', treeRim: 'rgba(103, 232, 249, 0.28)',
+    hillBack: '#0a2f4a', hillFront: '#114761',
+    iceTop: '#2dd4bf', iceBand: '#0f6a82', iceDeep: '#06374d',
+    trackOuter: '#081b2e', trackMid: '#48e5ff', trackHighlight: '#e8ffff',
+    trackGlow: 'rgba(56, 225, 255, 0.20)',
+    cloudColor: 'rgba(103, 232, 249, 0.12)', particleType: 'star',
+    mistColor: 'rgba(103, 232, 249, 0.14)',
+    rayColor: 'rgba(103, 232, 249, 0.065)', nightGlow: true,
+    moonX: 510, moonY: 165, moonColor: '#e8fcff',
+    haloInner: 'rgba(180, 245, 255, 0.32)', haloOuter: 'rgba(56, 189, 248, 0.10)',
+    glowAccent: 'rgba(45, 212, 191, 0.34)',
   },
   {
-    id: 1, name: 'Desert Dusk', skyTop: '#2c3e73', skyMid: '#e06d53', skyBottom: '#ffd17a',
-    treeColor: '#5c2d35', hillBack: '#c85a48', hillFront: '#f2a16b', iceTop: '#c47240',
-    iceBand: '#964b2c', iceDeep: '#6b3220', trackOuter: '#4a2e19', trackMid: '#f5cb5c',
-    trackHighlight: '#fff2b8', cloudColor: 'rgba(255,220,185,0.52)', particleType: 'dust',
-    rayColor: 'rgba(255,230,170,0.11)', nightGlow: false,
+    id: 1, name: 'Alpine Glacier',
+    skyTop: '#045a9e', skyMid: '#1192d4', skyDeep: '#2ec4e8', skyBottom: '#8be8d5',
+    auroraA: 'rgba(255, 255, 255, 0.16)', auroraB: 'rgba(125, 249, 255, 0.14)',
+    mountainFar: '#0e6187', mountainMid: '#0b4d70',
+    treeColor: '#0b3d4f', treeRim: 'rgba(220, 252, 255, 0.32)',
+    hillBack: '#46b5df', hillFront: '#c9f3ff',
+    iceTop: '#4ed1fa', iceBand: '#1099d6', iceDeep: '#0a5e8f',
+    trackOuter: '#5b3f0c', trackMid: '#f6d86b', trackHighlight: '#fff6c2',
+    trackGlow: 'rgba(255, 218, 96, 0.20)',
+    cloudColor: 'rgba(255, 255, 255, 0.42)', particleType: 'snow',
+    mistColor: 'rgba(224, 252, 255, 0.18)',
+    rayColor: 'rgba(255, 255, 255, 0.10)', nightGlow: false,
+    moonX: 512, moonY: 160, moonColor: '#ffffff',
+    haloInner: 'rgba(255, 255, 255, 0.36)', haloOuter: 'rgba(125, 211, 252, 0.14)',
+    glowAccent: 'rgba(186, 244, 255, 0.32)',
   },
   {
-    id: 2, name: 'Midnight Frost', skyTop: '#061529', skyMid: '#0d3659', skyBottom: '#1c7c7d',
-    treeColor: '#081c29', hillBack: '#124159', hillFront: '#1b647d', iceTop: '#31d2d6',
-    iceBand: '#127b94', iceDeep: '#0a435c', trackOuter: '#1c3e4d', trackMid: '#7ef9ff',
-    trackHighlight: '#e8ffff', cloudColor: 'rgba(130,220,235,0.18)', particleType: 'star',
-    rayColor: 'rgba(126,249,255,0.09)', nightGlow: true,
+    id: 2, name: 'Crimson Sunset',
+    skyTop: '#1d1135', skyMid: '#591e46', skyDeep: '#a63646', skyBottom: '#ec7c47',
+    auroraA: 'rgba(251, 146, 60, 0.20)', auroraB: 'rgba(244, 63, 94, 0.14)',
+    mountainFar: '#3d1936', mountainMid: '#2a1228',
+    treeColor: '#1b0b1a', treeRim: 'rgba(253, 186, 116, 0.28)',
+    hillBack: '#5e2334', hillFront: '#8c3a32',
+    iceTop: '#f59e0b', iceBand: '#a93a2b', iceDeep: '#4a1721',
+    trackOuter: '#30111a', trackMid: '#ffc845', trackHighlight: '#fff2b8',
+    trackGlow: 'rgba(255, 165, 65, 0.22)',
+    cloudColor: 'rgba(255, 198, 150, 0.20)', particleType: 'dust',
+    mistColor: 'rgba(255, 160, 110, 0.18)',
+    rayColor: 'rgba(255, 200, 120, 0.08)', nightGlow: true,
+    moonX: 495, moonY: 192, moonColor: '#ffe4a8',
+    haloInner: 'rgba(255, 210, 130, 0.36)', haloOuter: 'rgba(249, 115, 22, 0.14)',
+    glowAccent: 'rgba(251, 146, 60, 0.32)',
+  },
+  {
+    id: 3, name: 'Emerald Jungle',
+    skyTop: '#031918', skyMid: '#073c36', skyDeep: '#0d634d', skyBottom: '#259e68',
+    auroraA: 'rgba(74, 222, 128, 0.20)', auroraB: 'rgba(250, 204, 21, 0.10)',
+    mountainFar: '#06332c', mountainMid: '#042420',
+    treeColor: '#021512', treeRim: 'rgba(134, 239, 172, 0.30)',
+    hillBack: '#0a4a3a', hillFront: '#136b4d',
+    iceTop: '#4ade80', iceBand: '#0f7a53', iceDeep: '#053b29',
+    trackOuter: '#072419', trackMid: '#a3ff57', trackHighlight: '#f0ffd1',
+    trackGlow: 'rgba(74, 222, 128, 0.22)',
+    cloudColor: 'rgba(134, 239, 172, 0.13)', particleType: 'star',
+    mistColor: 'rgba(110, 231, 183, 0.16)',
+    rayColor: 'rgba(134, 239, 172, 0.075)', nightGlow: true,
+    moonX: 506, moonY: 168, moonColor: '#e2ffe8',
+    haloInner: 'rgba(167, 243, 208, 0.32)', haloOuter: 'rgba(52, 211, 153, 0.12)',
+    glowAccent: 'rgba(74, 222, 128, 0.30)',
+  },
+  {
+    id: 4, name: 'Royal Amethyst',
+    skyTop: '#0f0824', skyMid: '#2a1352', skyDeep: '#551e7a', skyBottom: '#9333a8',
+    auroraA: 'rgba(232, 121, 249, 0.20)', auroraB: 'rgba(99, 102, 241, 0.16)',
+    mountainFar: '#241042', mountainMid: '#180a2e',
+    treeColor: '#0f051f', treeRim: 'rgba(240, 171, 252, 0.28)',
+    hillBack: '#39185c', hillFront: '#582582',
+    iceTop: '#e879f9', iceBand: '#86198f', iceDeep: '#3b0764',
+    trackOuter: '#1c0933', trackMid: '#f472b6', trackHighlight: '#ffe6f4',
+    trackGlow: 'rgba(232, 121, 249, 0.22)',
+    cloudColor: 'rgba(216, 180, 254, 0.14)', particleType: 'star',
+    mistColor: 'rgba(232, 121, 249, 0.16)',
+    rayColor: 'rgba(216, 180, 254, 0.07)', nightGlow: true,
+    moonX: 504, moonY: 162, moonColor: '#fce7f3',
+    haloInner: 'rgba(245, 208, 254, 0.34)', haloOuter: 'rgba(168, 85, 247, 0.14)',
+    glowAccent: 'rgba(232, 121, 249, 0.32)',
+  },
+  {
+    id: 5, name: 'Golden Mirage',
+    skyTop: '#161b33', skyMid: '#373056', skyDeep: '#7c4d35', skyBottom: '#d99136',
+    auroraA: 'rgba(253, 224, 71, 0.16)', auroraB: 'rgba(245, 158, 11, 0.14)',
+    mountainFar: '#3d2a3a', mountainMid: '#291c27',
+    treeColor: '#1a1117', treeRim: 'rgba(253, 224, 71, 0.28)',
+    hillBack: '#6e4528', hillFront: '#a66a32',
+    iceTop: '#facc15', iceBand: '#b45309', iceDeep: '#451a03',
+    trackOuter: '#291906', trackMid: '#ffd13b', trackHighlight: '#fff8c4',
+    trackGlow: 'rgba(250, 204, 21, 0.22)',
+    cloudColor: 'rgba(254, 235, 185, 0.18)', particleType: 'dust',
+    mistColor: 'rgba(253, 224, 71, 0.16)',
+    rayColor: 'rgba(253, 224, 71, 0.08)', nightGlow: true,
+    moonX: 498, moonY: 185, moonColor: '#fff5c2',
+    haloInner: 'rgba(254, 240, 138, 0.36)', haloOuter: 'rgba(245, 158, 11, 0.14)',
+    glowAccent: 'rgba(250, 204, 21, 0.30)',
   },
 ]);
 
@@ -119,8 +200,6 @@ export const SPIN_PRIZES = Object.freeze([
   { id: 'jackpot', label: 'JACKPOT +150', type: 'coins', value: 150, color: '#eab308' },
 ]);
 
-export const SPIN_COST = 35;
-
 export const AMMO_COIN_LIMIT_PER_STAGE = 2;
 
 export function getReviveAdsRequired(score = 0, stage = 1) {
@@ -133,8 +212,6 @@ export const BOOSTERS = Object.freeze({
   slowmo: { id: 'slowmo', name: 'Slow-Mo', price: 50, desc: 'Slow motion focus for 8s' },
 });
 
-export const REVIVE_COST = 45;
-
 // AdMob-ready Rewarded Ad & Coin Shop configuration
 // Real native AdMob SDK runs 30-40s ads; web build uses a short preview timer.
 export const AD_REWARD_CONFIG = Object.freeze({
@@ -145,9 +222,9 @@ export const AD_REWARD_CONFIG = Object.freeze({
 });
 
 export const COIN_PACKS = Object.freeze([
-  { id: 'pack_small', name: 'Starter Pouch', coins: 500, tier: 1, badge: 'SOON' },
-  { id: 'pack_med', name: 'Sharpshooter Crate', coins: 1500, tier: 2, badge: 'POPULAR' },
-  { id: 'pack_mega', name: 'Golden Vault', coins: 5000, tier: 3, badge: 'BEST VALUE' },
+  { id: 'pack_small', name: 'Starter Pouch', coins: 500, tier: 1, badge: 'COMING SOON' },
+  { id: 'pack_med', name: 'Sharpshooter Crate', coins: 1500, tier: 2, badge: 'COMING SOON' },
+  { id: 'pack_mega', name: 'Golden Vault', coins: 5000, tier: 3, badge: 'COMING SOON' },
 ]);
 
 export const PLAYER_RANKS = Object.freeze([

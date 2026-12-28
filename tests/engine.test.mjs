@@ -5,6 +5,7 @@ import {
   BULLET_CONFIG,
   GUNS,
   GUN_CENTER,
+  THEMES,
   TRACK,
   TRACK_PERIMETER,
   buildDailyMissions,
@@ -601,3 +602,165 @@ test('storage round-trips rewarded ad counters cleanly', () => {
   assert.equal(loaded.missionProgress.goldHits, 2);
   assert.equal(loaded.missionProgress.stagesCleared, 5);
 });
+
+test('bullet spawn follows gun barrel muzzle offset (zero laser parallax miss)', async () => {
+  const fs = await import('node:fs');
+  const meta = JSON.parse(fs.readFileSync(new URL('../assets/guns/meta.json', import.meta.url), 'utf8'));
+  const getMuzzle = (gun, scale = 1.0) => {
+    const m = meta[gun.slug];
+    const targetW = gun.style === 'carbine' || gun.style === 'repeater' ? 196 : gun.style === 'longbarrel' || gun.style === 'golden' ? 182 : 162;
+    const s = (targetW / m.width) * scale;
+    return { x: (m.muzzleX - m.pivotX) * s, y: (m.muzzleY - m.pivotY) * s };
+  };
+
+  for (const [gunIdx, scale] of [[0, 0.90], [0, 0.78], [1, 0.96], [2, 0.90], [8, 0.85], [11, 0.66]]) {
+    const save = createDefaultSave();
+    save.unlockedGuns = [0, 1, 2, 8, 11];
+    const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
+    eng.setGunMuzzleOffsetProvider(getMuzzle);
+    eng.gunIndex = gunIdx;
+    eng.startNewGame('classic');
+    eng.screen = SCREENS.PLAYING;
+    eng.enemySpeed = 0;
+
+    const mo = getMuzzle(GUNS[gunIdx], 1.0);
+    const bottleX = GUN_CENTER.x + mo.y;
+    const topDist = bottleX - (TRACK.left + TRACK.cornerRadius);
+    const pos = sampleTrack(topDist);
+    eng.targets = [
+      { id: 1, type: 'normal', dist: topDist, x: pos.x, y: pos.y, angleDeg: pos.angleDeg, scale, radius: 28 * scale, hp: 1, maxHp: 1, dir: 1, ghost: false, alpha: 1, variant: 0, alive: true, hitShake: 0 },
+    ];
+    eng.gunAngleDeg = 270;
+    eng.fire();
+    for (let i = 0; i < 15; i++) eng.step(1 / 60);
+    assert.equal(eng.targets[0].alive, false, `${GUNS[gunIdx].slug} (scale ${scale}) missed dead-center laser target!`);
+  }
+});
+
+test('revive followed by second 2X coin claim preserves cumulative runCoins total', () => {
+  const save = createDefaultSave();
+  save.coins = 50;
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
+  eng.startNewGame('classic');
+  eng.screen = SCREENS.PLAYING;
+  eng._awardCoins({ x: 320, y: 200 }, 100);
+  eng._triggerGameOver('ammo');
+  const first = eng.claimRunCoins({ doubled: true });
+  assert.equal(first.ok, true);
+  assert.equal(eng.runCoins, 200);
+  assert.equal(save.coins, 250);
+
+  eng.reviveRun({ viaAd: true });
+  eng._awardCoins({ x: 320, y: 200 }, 10);
+  eng._triggerGameOver('ammo');
+  const second = eng.claimRunCoins({ doubled: true });
+  assert.equal(second.ok, true);
+  assert.equal(second.amount, 20);
+  assert.equal(eng.runCoins, 220, 'cumulative runCoins must not drop after revive + 2X');
+  assert.equal(save.coins, 270);
+});
+
+test('pendingRunCoins recover safely into bank on reload via storage migration', () => {
+  const mem = makeMemoryStorage();
+  const data = createDefaultSave();
+  data.coins = 100;
+  data.pendingRunCoins = 75;
+  persistSave(data, mem);
+  const loaded = loadSave(mem);
+  assert.equal(loaded.coins, 175);
+  assert.equal(loaded.pendingRunCoins, 0);
+});
+
+test('hell stage 48 spawns requested extraRed traps even on dense wave templates', () => {
+  const save = createDefaultSave();
+  const eng = new BottleShootEngine({ save, rng: makeRng([0.99]) });
+  eng._loadStage(48);
+  const redCount = eng.targets.filter((t) => t.type === 'red').length;
+  // target18 has 2 base reds + 2 extraRed on stage 48
+  assert.ok(redCount >= 4, `Expected >= 4 red targets on Stage 48 target18, got ${redCount}`);
+});
+
+test('daily streak resets to Day 1 after missing a day and Day 7 toast mentions ammo token', () => {
+  const save = createDefaultSave();
+  save.dailyStreak = 4;
+  save.lastDailyClaimDate = '2026-12-20';
+  const eng = new BottleShootEngine({ save, now: () => new Date(2026, 11, 27, 12).getTime() });
+  assert.equal(eng.getNextDailyDay(), 1, 'Missed days should reset streak to Day 1');
+  const claimed = eng.claimDailyReward();
+  assert.equal(claimed.day, 1);
+
+  const toasts = [];
+  const save7 = createDefaultSave();
+  save7.dailyStreak = 6;
+  save7.lastDailyClaimDate = '2026-12-26';
+  const eng7 = new BottleShootEngine({
+    save: save7,
+    now: () => new Date(2026, 11, 27, 12).getTime(),
+    onEvent: (e) => { if (e.type === 'toast') toasts.push(e.text); },
+  });
+  eng7.claimDailyReward();
+  assert.ok(toasts.some((t) => /AMMO/i.test(t)), `Day 7 toast should mention bonus ammo token, got: ${toasts}`);
+});
+
+test('top-tier guns have competitive fire cooldowns and snappy recoil settle (< 0.6s)', () => {
+  assert.ok(GUNS[10].cooldown <= 0.14, `Ironclad Carbine cooldown too slow: ${GUNS[10].cooldown}`);
+  assert.ok(GUNS[11].cooldown <= 0.12, `Golden Sovereign cooldown too slow: ${GUNS[11].cooldown}`);
+
+  for (const gunIdx of [0, 1, 2, 10, 11]) {
+    const save = createDefaultSave();
+    save.unlockedGuns = [0, 1, 2, 10, 11];
+    const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
+    eng.gunIndex = gunIdx;
+    eng.startNewGame('classic');
+    eng.screen = SCREENS.PLAYING;
+    eng.fire();
+    let ticks = 0;
+    while (eng.recoilPhase !== 0 && ticks < 120) {
+      eng.step(1 / 60);
+      ticks++;
+    }
+    assert.ok(ticks / 60 <= 0.6, `${GUNS[gunIdx].slug} recoil took ${(ticks / 60).toFixed(2)}s (> 0.6s)`);
+  }
+});
+
+test('battle mode awards run coins on combo/gold hits so boosters and 2X stay consistent', () => {
+  const save = createDefaultSave();
+  const eng = new BottleShootEngine({ save, rng: makeRng([0]) });
+  eng.startNewGame('battle');
+  eng.screen = SCREENS.PLAYING;
+  eng._addScoreAndStreak({ type: 'normal', x: 320, y: 199 }, 1, 10);
+  eng._addScoreAndStreak({ type: 'normal', x: 320, y: 199 }, 1, 10);
+  assert.equal(eng.pendingRunCoins, 5);
+});
+
+test('themes offer 6 distinct color palettes and always change on every new game and themeShift', () => {
+  assert.ok(THEMES.length >= 6, `expected >= 6 themes, got ${THEMES.length}`);
+  assert.equal(new Set(THEMES.map((t) => t.name)).size, THEMES.length);
+  assert.equal(new Set(THEMES.map((t) => t.skyTop)).size, THEMES.length);
+
+  const eng = new BottleShootEngine({ save: createDefaultSave(), rng: makeRng([0]) });
+  const seen = new Set();
+  let prev = eng.themeId;
+  for (let i = 0; i < THEMES.length; i++) {
+    eng.startNewGame('classic');
+    assert.notEqual(eng.themeId, prev, `run ${i + 1} repeated themeId ${prev}`);
+    seen.add(eng.themeId);
+    prev = eng.themeId;
+  }
+  assert.equal(seen.size, THEMES.length, 'should rotate cleanly across all themes');
+
+  // Verify random draws also never repeat the current theme back-to-back
+  const randEng = new BottleShootEngine({ save: createDefaultSave(), rng: makeRng([0.0, 0.99, 0.42, 0.77, 0.15]) });
+  let lastId = randEng.themeId;
+  for (let i = 0; i < 8; i++) {
+    randEng.startNewGame('classic');
+    assert.notEqual(randEng.themeId, lastId);
+    lastId = randEng.themeId;
+  }
+
+  // Stage 5 triggers themeShift across all THEMES
+  const beforeShift = eng.themeId;
+  eng._loadStage(5);
+  assert.equal(eng.themeId, (beforeShift + 1) % THEMES.length);
+});
+

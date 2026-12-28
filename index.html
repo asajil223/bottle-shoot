@@ -2,12 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Bottle Shoot</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d4b73'/%3E%3Cpath d='M26 10h12v10l8 12v20a4 4 0 01-4 4H22a4 4 0 01-4-4V32l8-12V10z' fill='%2387d814' stroke='%231d2c14' stroke-width='3'/%3E%3Crect x='24' y='34' width='16' height='10' rx='2' fill='%23ffe047'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="preload" as="fetch" href="assets/guns/meta.json" crossorigin />
+  <script>
+    (function () {
+      var g = 0;
+      try {
+        var raw = localStorage.getItem('bottle_shoot_save_v2');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.selectedGun === 'number' && parsed.selectedGun >= 0 && parsed.selectedGun <= 11) {
+            g = Math.floor(parsed.selectedGun);
+          }
+        }
+      } catch (e) {}
+      var link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = 'assets/guns/gun_' + g + '.png';
+      link.setAttribute('fetchpriority', 'high');
+      document.head.appendChild(link);
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=29" />
 </head>
 <body>
   <main class="viewport-frame">
@@ -78,16 +100,16 @@
           <div class="stage-row">
             <span id="hud-stage-badge" class="stage-badge tabular">STAGE 1</span>
             <span id="hud-tier-badge" class="tier-badge">WARMUP</span>
-            <span id="hud-fever-badge" class="fever-badge hidden">FIRE 2x</span>
+            <span id="hud-fever-badge" class="fever-badge hidden">ON FIRE!</span>
           </div>
           <div id="stage-dots" class="stage-dots" aria-label="Stage milestone progress"></div>
-          <div id="hud-mod-row" class="mod-row" aria-label="Active stage challenges"></div>
         </div>
 
         <div class="hud-score-wrap">
           <div class="score-pill">
             <span id="hud-score" class="tabular">0</span>
           </div>
+          <div id="hud-mod-row" class="mod-row" aria-label="Active stage challenges"></div>
         </div>
 
         <div id="hud-ammo-pill" class="ammo-pill" aria-label="Remaining bullets"></div>
@@ -104,7 +126,7 @@
         </div>
 
         <div id="ready-prompt" class="ready-prompt hidden">
-          <span>CLICK TO</span> <span class="accent-green">START</span>
+          <span>TAP TO</span> <span class="accent-green">START</span>
         </div>
 
         <!-- Tactical Booster Bar (Buy or use free token mid-run!) -->
@@ -319,23 +341,25 @@
 
       <!-- INVENTORY & QUESTS MODAL (Docked between crisp top bar & bottom nav) -->
       <section id="modal-inventory" class="modal-backdrop modal-docked hidden" role="dialog" aria-modal="true" aria-label="Inventory and Quests">
-        <div class="modal-card modal-wide modal-scroll">
+        <div class="modal-card modal-wide modal-inv-card">
           <h2 class="modal-title">INVENTORY</h2>
           <div class="shop-tabs" role="tablist" aria-label="Inventory tabs">
             <button id="tab-inv-collection" class="shop-tab active" type="button">Collection</button>
             <button id="tab-inv-quests" class="shop-tab" type="button">Quests</button>
           </div>
-          <div id="inv-collection-pane" class="inv-pane">
-            <div class="stats-grid inv-stats">
-              <div class="stat-box"><span class="stat-label">BOTTLES</span><span id="inv-stat-bottles" class="stat-val tabular">0</span></div>
-              <div class="stat-box"><span class="stat-label">BOSSES</span><span id="inv-stat-bosses" class="stat-val tabular">0</span></div>
-              <div class="stat-box"><span class="stat-label">OWNED</span><span id="inv-stat-owned" class="stat-val tabular">1/12</span></div>
-              <div class="stat-box"><span class="stat-label">BADGES</span><span id="inv-stat-badges" class="stat-val tabular">0/6</span></div>
+          <div class="modal-inv-scroll">
+            <div id="inv-collection-pane" class="inv-pane">
+              <div class="stats-grid inv-stats">
+                <div class="stat-box"><span class="stat-label">BOTTLES</span><span id="inv-stat-bottles" class="stat-val tabular">0</span></div>
+                <div class="stat-box"><span class="stat-label">BOSSES</span><span id="inv-stat-bosses" class="stat-val tabular">0</span></div>
+                <div class="stat-box"><span class="stat-label">OWNED</span><span id="inv-stat-owned" class="stat-val tabular">1/12</span></div>
+                <div class="stat-box"><span class="stat-label">BADGES</span><span id="inv-stat-badges" class="stat-val tabular">0/6</span></div>
+              </div>
+              <div id="inv-guns-grid" class="inv-guns-grid"></div>
             </div>
-            <div id="inv-guns-grid" class="inv-guns-grid"></div>
-          </div>
-          <div id="inv-quests-pane" class="inv-pane hidden">
-            <div id="inv-missions-list" class="missions-list"></div>
+            <div id="inv-quests-pane" class="inv-pane hidden">
+              <div id="inv-missions-list" class="missions-list"></div>
+            </div>
           </div>
           <button class="text-close-btn" data-close-modal="modal-inventory" type="button">Close</button>
         </div>
@@ -376,6 +400,7 @@
           </div>
           <div class="ad-progress-track"><div id="ad-progress-fill" class="ad-progress-fill"></div></div>
           <button id="btn-ad-claim" class="rect-btn rect-btn-buy hidden" type="button">CLAIM REWARD</button>
+          <button id="btn-ad-cancel" class="text-close-btn" type="button">Cancel</button>
         </div>
       </section>
 
@@ -477,6 +502,6 @@
     </div>
   </main>
 
-  <script type="module" src="src/main.js?v=27"></script>
+  <script type="module" src="src/main.js?v=31"></script>
 </body>
 </html>

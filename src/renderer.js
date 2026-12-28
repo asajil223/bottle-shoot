@@ -163,7 +163,7 @@ export class GameRenderer {
             startY: ev.y + (Math.random() - 0.5) * 40,
             ctrlX: 320 + (Math.random() - 0.5) * 140,
             ctrlY: Math.min(ev.y, 260) - 80,
-            targetX: 82, targetY: 56,
+            targetX: 82, targetY: 98,
             t: -i * 0.08, duration: 0.6,
           });
         }
@@ -293,19 +293,61 @@ export class GameRenderer {
       eng.screen === SCREENS.GAMEOVER;
 
     if (eng.screen === SCREENS.TITLE) {
-      // Hero 3D showcase of the player's equipped weapon inside the sunburst
+      // Dramatic arcade hero pedestal + rotating tactical reticle + spotlight behind 3D weapon
       const bobY = Math.sin(this.time * 2.2) * 8;
       const tilt = -12 + Math.sin(this.time * 1.4) * 3.5;
       ctx.save();
-      const glow = ctx.createRadialGradient(320, 610, 24, 320, 610, 165);
-      glow.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
-      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      const glow = ctx.createRadialGradient(320, 608, 18, 320, 608, 210);
+      glow.addColorStop(0, theme.glowAccent || 'rgba(120, 232, 255, 0.42)');
+      glow.addColorStop(0.45, theme.trackGlow || 'rgba(30, 144, 255, 0.16)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(320, 610, 165, 0, Math.PI * 2);
+      ctx.arc(320, 608, 210, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating outer reticle ring
+      ctx.save();
+      ctx.translate(320, 608);
+      ctx.rotate(this.time * 0.18);
+      ctx.strokeStyle = theme.treeRim || 'rgba(103, 232, 249, 0.32)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([18, 14]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 142, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Inner metallic ring with subtle cardinal ticks
+      ctx.save();
+      ctx.translate(320, 608);
+      ctx.strokeStyle = 'rgba(255, 224, 96, 0.28)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 114, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 106, Math.sin(a) * 106);
+        ctx.lineTo(Math.cos(a) * 122, Math.sin(a) * 122);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Soft ground pedestal reflection under floating firearm
+      const ped = ctx.createRadialGradient(320, 728, 12, 320, 728, 110);
+      ped.addColorStop(0, theme.glowAccent || 'rgba(45, 212, 191, 0.28)');
+      ped.addColorStop(0.6, theme.trackGlow || 'rgba(10, 50, 90, 0.12)');
+      ped.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = ped;
+      ctx.beginPath();
+      ctx.ellipse(320, 728, 110, 20, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-      drawGun(ctx, eng.currentGun, 314, 610 + bobY, tilt, 1.58, 0, false);
+
+      drawGun(ctx, eng.currentGun, 314, 608 + bobY, tilt, 1.58, 0, false);
     }
 
     if (showArena) {
@@ -316,7 +358,7 @@ export class GameRenderer {
         ctx.translate(-GUN_CENTER.x, -GUN_CENTER.y);
       }
 
-      drawTrack(ctx, theme, eng.trackSlideOffset, eng.feverTier, this.time, eng.reverseFlash, eng.speedPulse && eng.pulseFactor > 1.15);
+      drawTrack(ctx, theme, eng.trackSlideOffset, eng.feverTier, this.time, eng.reverseFlash, eng.speedPulse && eng.pulseFactor > 1.15, eng.missSurgeTimer > 0);
 
       const morphing = this.enterTrans < 1 && this.enterFrom;
       const easeM = morphing ? 1 - Math.pow(1 - this.enterTrans, 3) : 1;
@@ -327,6 +369,33 @@ export class GameRenderer {
         ctx.globalAlpha = arenaAlpha;
       }
 
+      // Tactical pivot compass dial beneath central weapon
+      ctx.save();
+      ctx.translate(GUN_CENTER.x, GUN_CENTER.y);
+      const dialGlow = ctx.createRadialGradient(0, 0, 12, 0, 0, 108);
+      dialGlow.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+      dialGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = dialGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 108, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.24)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 88, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        const inner = i % 3 === 0 ? 79 : 84;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+        ctx.lineTo(Math.cos(a) * 92, Math.sin(a) * 92);
+        ctx.stroke();
+      }
+      ctx.restore();
+
       if (eng.screen === SCREENS.PLAYING || eng.screen === SCREENS.READY) {
         this._drawAimLine(ctx, eng.currentGun, eng.gunAngleDeg, eng.currentGun.bulletColor, eng.laserActive);
       }
@@ -334,8 +403,14 @@ export class GameRenderer {
       // Subtle Slow-Mo countdown ring around central pivot
       if (eng.slowMoTimer > 0) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(0, 245, 212, 0.72)';
-        ctx.lineWidth = 7;
+        ctx.strokeStyle = 'rgba(0, 245, 212, 0.25)';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.arc(GUN_CENTER.x, GUN_CENTER.y, 108, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#00f5d4';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.arc(GUN_CENTER.x, GUN_CENTER.y, 108, -Math.PI / 2, -Math.PI / 2 + (Math.min(8, eng.slowMoTimer) / 8) * Math.PI * 2);
         ctx.stroke();
@@ -346,12 +421,12 @@ export class GameRenderer {
       if (eng.feverTier >= 2) {
         ctx.save();
         const r = 98 + Math.sin(this.time * 12) * 5;
-        const g = ctx.createRadialGradient(GUN_CENTER.x, GUN_CENTER.y, 40, GUN_CENTER.x, GUN_CENTER.y, r + 24);
-        g.addColorStop(0, eng.feverTier === 3 ? 'rgba(255,130,30,0.28)' : 'rgba(255,220,70,0.22)');
+        const g = ctx.createRadialGradient(GUN_CENTER.x, GUN_CENTER.y, 40, GUN_CENTER.x, GUN_CENTER.y, r + 28);
+        g.addColorStop(0, eng.feverTier === 3 ? 'rgba(255,130,30,0.34)' : 'rgba(255,220,70,0.26)');
         g.addColorStop(1, 'rgba(255,150,30,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(GUN_CENTER.x, GUN_CENTER.y, r + 24, 0, Math.PI * 2);
+        ctx.arc(GUN_CENTER.x, GUN_CENTER.y, r + 28, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -520,17 +595,37 @@ export class GameRenderer {
   }
 
   _drawAmbient(ctx, theme) {
-    for (const p of this.ambient) {
+    for (let i = 0; i < this.ambient.length; i++) {
+      const p = this.ambient[i];
       if (theme.particleType === 'star') {
-        const a = 0.35 + Math.sin(p.phase) * 0.45;
-        ctx.fillStyle = `rgba(220, 250, 255, ${a})`;
-        ctx.beginPath(); ctx.arc(p.x, Math.min(p.y, 700), p.size * 0.7, 0, Math.PI * 2); ctx.fill();
+        // Twinkling upper-sky stars + soft cyan/gold forest fireflies lower down
+        if (i % 3 === 0) {
+          const fy = 620 + ((p.y * 0.42 + Math.sin(this.time * 0.9 + p.phase) * 26) % 410);
+          const fx = (p.x + Math.sin(this.time * 0.65 + p.phase) * 24 + LOGICAL_WIDTH) % LOGICAL_WIDTH;
+          const fa = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(this.time * 2.1 + p.phase));
+          ctx.fillStyle = `rgba(110, 247, 224, ${fa * 0.28})`;
+          ctx.beginPath(); ctx.arc(fx, fy, p.size * 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(232, 255, 250, ${fa})`;
+          ctx.beginPath(); ctx.arc(fx, fy, p.size * 0.68, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const a = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(p.phase));
+          const sy = Math.min(p.y, 700);
+          ctx.fillStyle = `rgba(186, 242, 255, ${a * 0.24})`;
+          ctx.beginPath(); ctx.arc(p.x, sy, p.size * 1.9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(235, 252, 255, ${a})`;
+          ctx.beginPath(); ctx.arc(p.x, sy, p.size * 0.62, 0, Math.PI * 2); ctx.fill();
+        }
       } else if (theme.particleType === 'dust') {
-        ctx.fillStyle = 'rgba(255, 232, 185, 0.28)';
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.85, 0, Math.PI * 2); ctx.fill();
+        const a = 0.20 + 0.40 * (0.5 + 0.5 * Math.sin(this.time * 1.5 + p.phase));
+        ctx.fillStyle = `rgba(255, 200, 130, ${a * 0.26})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(255, 232, 185, ${a})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.72, 0, Math.PI * 2); ctx.fill();
       } else {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(190, 240, 255, 0.20)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.74)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.85, 0, Math.PI * 2); ctx.fill();
       }
     }
   }

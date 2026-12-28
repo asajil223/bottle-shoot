@@ -3,7 +3,7 @@
 // - True continuous 360° gun rotation (zero flipY snapping!)
 // - Real 3D-rendered transparent PNG guns (assets/guns/gun_0.png .. gun_11.png) with exact pivots
 // - Offscreen dark-silhouette rendering for locked Armory weapons
-// - 3 atmospheric themes, rounded-rect brass/neon rail track
+// - 6 atmospheric themes, rounded-rect brass/neon rail track
 // - Normal, Forbidden Red, Golden Bonus (+12 coins), Ammo Bonus (+2 bullets), & Boss Multi-Hit Cans
 
 import {
@@ -19,44 +19,86 @@ const gunImages = new Map();
 const gunSilhouettes = new Map();
 let gunMeta = {};
 
-export async function preloadGunAssets() {
+function bakeGunSilhouette(key, img) {
+  if (gunSilhouettes.has(key) || !img || !img.naturalWidth) return gunSilhouettes.get(key) || null;
   try {
-    const res = await fetch('assets/guns/meta.json');
-    if (res.ok) gunMeta = await res.json();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#0d2036';
+    g.fillRect(0, 0, c.width, c.height);
+    gunSilhouettes.set(key, c);
+    return c;
   } catch {
-    gunMeta = {};
+    return null;
+  }
+}
+
+function scheduleIdleSilhouette(key, img) {
+  const run = () => bakeGunSilhouette(key, img);
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(run, { timeout: 600 });
+  } else {
+    setTimeout(run, 16);
+  }
+}
+
+function loadSingleGunImage(index, isPriority) {
+  const key = `gun_${index}`;
+  if (gunImages.has(key)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    try { img.fetchPriority = isPriority ? 'high' : 'low'; } catch {}
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      gunImages.set(key, img);
+      if (isPriority) bakeGunSilhouette(key, img);
+      else scheduleIdleSilhouette(key, img);
+      resolve(true);
+    };
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(finish, finish);
+      } else {
+        finish();
+      }
+    };
+    img.onerror = () => {
+      if (!settled) {
+        settled = true;
+        resolve(false);
+      }
+    };
+    img.src = `assets/guns/${key}.png`;
+  });
+}
+
+export async function preloadGunAssets(priorityIndex = 0) {
+  const safePriority = Number.isInteger(priorityIndex) && priorityIndex >= 0 && priorityIndex < 12 ? priorityIndex : 0;
+
+  // Start meta.json fetch and equipped gun PNG download in parallel (zero waterfall!)
+  const metaPromise = fetch('assets/guns/meta.json')
+    .then((res) => (res.ok ? res.json() : {}))
+    .then((data) => { gunMeta = data || {}; })
+    .catch(() => { gunMeta = {}; });
+
+  const priorityPromise = loadSingleGunImage(safePriority, true);
+
+  // Kick off remaining guns at low priority immediately without stalling the active gun
+  const restTasks = [];
+  for (let i = 0; i < 12; i++) {
+    if (i === safePriority) continue;
+    restTasks.push(loadSingleGunImage(i, false));
   }
 
-  const tasks = [];
-  for (let i = 0; i < 12; i++) {
-    const key = `gun_${i}`;
-    tasks.push(
-      new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          gunImages.set(key, img);
-          // Pre-bake clean alpha-masked silhouette for locked Armory state
-          try {
-            const c = document.createElement('canvas');
-            c.width = img.naturalWidth;
-            c.height = img.naturalHeight;
-            const g = c.getContext('2d');
-            g.drawImage(img, 0, 0);
-            g.globalCompositeOperation = 'source-in';
-            g.fillStyle = '#182430';
-            g.fillRect(0, 0, c.width, c.height);
-            gunSilhouettes.set(key, c);
-          } catch {
-            // ignore offscreen errors
-          }
-          resolve(true);
-        };
-        img.onerror = () => resolve(false);
-        img.src = `assets/guns/${key}.png`;
-      }),
-    );
-  }
-  await Promise.all(tasks);
+  await Promise.all([metaPromise, priorityPromise]);
+  await Promise.all(restTasks);
 }
 
 export function getGunMuzzleOffset(gun, drawScale = 1.0) {
@@ -91,47 +133,93 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+const moonCache = new Map();
+function getCrescentMoonCanvas(color) {
+  if (typeof document === 'undefined') return null;
+  if (moonCache.has(color)) return moonCache.get(color);
+  try {
+    const c = document.createElement('canvas');
+    c.width = 76;
+    c.height = 76;
+    const g = c.getContext('2d');
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(38, 38, 30, 0, Math.PI * 2);
+    g.fill();
+    g.globalCompositeOperation = 'destination-out';
+    g.beginPath();
+    g.arc(50, 31, 25, 0, Math.PI * 2);
+    g.fill();
+    moonCache.set(color, c);
+    return c;
+  } catch {
+    return null;
+  }
+}
+
 export function drawBackground(ctx, w, h, theme, time, clouds) {
   const grad = ctx.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0, theme.skyTop);
-  grad.addColorStop(0.55, theme.skyMid);
+  grad.addColorStop(0.38, theme.skyMid);
+  grad.addColorStop(0.72, theme.skyDeep || theme.skyMid);
   grad.addColorStop(1, theme.skyBottom);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  if (theme.id === 2) {
-    ctx.save();
-    const moonX = 505;
-    const moonY = 175;
-    const mg = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 125);
-    mg.addColorStop(0, 'rgba(220, 252, 255, 0.35)');
-    mg.addColorStop(1, 'rgba(220, 252, 255, 0)');
-    ctx.fillStyle = mg;
+  // Subtle undulating Aurora ribbons in the upper night sky
+  ctx.save();
+  const drawAuroraRibbon = (baseY, amp, waveFreq, thickness, color, phase) => {
+    const ag = ctx.createLinearGradient(0, baseY - thickness, 0, baseY + thickness);
+    ag.addColorStop(0, 'rgba(0,0,0,0)');
+    ag.addColorStop(0.5, color);
+    ag.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ag;
     ctx.beginPath();
-    ctx.arc(moonX, moonY, 125, 0, Math.PI * 2);
+    ctx.moveTo(0, baseY + Math.sin(time * 0.35 + phase) * amp);
+    for (let x = 0; x <= w; x += 40) {
+      const y = baseY + Math.sin(x * waveFreq + time * 0.45 + phase) * amp + Math.cos(x * waveFreq * 0.6 - time * 0.25) * (amp * 0.45);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, baseY + thickness);
+    for (let x = w; x >= 0; x -= 40) {
+      const y = baseY + thickness * 0.72 + Math.sin(x * waveFreq + time * 0.45 + phase + 0.9) * (amp * 0.7);
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#e8fbff';
-    ctx.beginPath();
-    ctx.arc(moonX, moonY, 34, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = theme.skyTop;
-    ctx.beginPath();
-    ctx.arc(moonX + 14, moonY - 8, 29, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  } else if (theme.id === 1) {
-    const sunG = ctx.createRadialGradient(320, 810, 20, 320, 810, 280);
-    sunG.addColorStop(0, 'rgba(255, 240, 180, 0.72)');
-    sunG.addColorStop(0.45, 'rgba(255, 190, 110, 0.28)');
-    sunG.addColorStop(1, 'rgba(255, 160, 80, 0)');
-    ctx.fillStyle = sunG;
-    ctx.fillRect(0, 500, w, 636);
-  }
+  };
+  drawAuroraRibbon(165, 22, 0.009, 76, theme.auroraA || 'rgba(45, 212, 191, 0.16)', 0);
+  drawAuroraRibbon(235, 18, 0.011, 64, theme.auroraB || 'rgba(56, 189, 248, 0.12)', 2.1);
+  ctx.restore();
 
-  // Rotating sunburst rays centered on gun pivot
+  // Luminous atmospheric moon + multi-ring bloom halo (true transparent crescent cutout)
+  ctx.save();
+  const moonX = theme.moonX ?? 510;
+  const moonY = theme.moonY ?? 165;
+  const outerHalo = ctx.createRadialGradient(moonX, moonY, 16, moonX, moonY, 210);
+  outerHalo.addColorStop(0, theme.haloInner || 'rgba(180, 245, 255, 0.32)');
+  outerHalo.addColorStop(0.45, theme.haloOuter || 'rgba(56, 189, 248, 0.10)');
+  outerHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = outerHalo;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 210, 0, Math.PI * 2);
+  ctx.fill();
+
+  const moonSprite = getCrescentMoonCanvas(theme.moonColor || '#e8fcff');
+  if (moonSprite) {
+    ctx.drawImage(moonSprite, moonX - 38, moonY - 38);
+  } else {
+    ctx.fillStyle = theme.moonColor || '#e8fcff';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 31, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Subtle volumetric light rays rotating softly behind the arena center
   ctx.save();
   ctx.translate(320, 568);
-  ctx.rotate(time * 0.08);
+  ctx.rotate(time * 0.045);
   ctx.fillStyle = theme.rayColor;
   const rayCount = 12;
   for (let i = 0; i < rayCount; i++) {
@@ -144,6 +232,17 @@ export function drawBackground(ctx, w, h, theme, time, clouds) {
   }
   ctx.restore();
 
+  // Soft arena-center radial lift so rotating weapon & bottles read effortlessly
+  ctx.save();
+  const centerLift = ctx.createRadialGradient(320, 560, 40, 320, 560, 360);
+  centerLift.addColorStop(0, theme.glowAccent || 'rgba(45, 212, 191, 0.22)');
+  centerLift.addColorStop(0.55, 'rgba(15, 65, 105, 0.12)');
+  centerLift.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = centerLift;
+  ctx.fillRect(0, 180, w, 780);
+  ctx.restore();
+
+  // Drifting soft night cloud / mist bands
   ctx.fillStyle = theme.cloudColor;
   for (const c of clouds) {
     ctx.save();
@@ -151,50 +250,85 @@ export function drawBackground(ctx, w, h, theme, time, clouds) {
     ctx.scale(c.scale, c.scale);
     ctx.beginPath();
     ctx.arc(0, 0, 36, 0, Math.PI * 2);
-    ctx.arc(32, -12, 42, 0, Math.PI * 2);
-    ctx.arc(72, -2, 34, 0, Math.PI * 2);
-    ctx.arc(98, 12, 24, 0, Math.PI * 2);
-    ctx.arc(-28, 12, 24, 0, Math.PI * 2);
-    ctx.roundRect(-36, 6, 140, 26, 13);
+    ctx.arc(34, -10, 42, 0, Math.PI * 2);
+    ctx.arc(76, -1, 32, 0, Math.PI * 2);
+    ctx.arc(102, 12, 22, 0, Math.PI * 2);
+    ctx.arc(-28, 12, 22, 0, Math.PI * 2);
+    ctx.roundRect(-38, 6, 144, 24, 12);
     ctx.fill();
     ctx.restore();
   }
 
-  ctx.fillStyle = theme.treeColor;
-  if (theme.id === 1) {
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    ctx.lineTo(0, 910);
-    ctx.lineTo(75, 910);
-    ctx.lineTo(95, 845);
-    ctx.lineTo(190, 845);
-    ctx.lineTo(215, 920);
-    ctx.lineTo(395, 920);
-    ctx.lineTo(420, 865);
-    ctx.lineTo(545, 865);
-    ctx.lineTo(575, 905);
-    ctx.lineTo(w, 905);
-    ctx.lineTo(w, h);
-    ctx.closePath();
-    ctx.fill();
-    drawCactus(ctx, 135, 955, 0.85, theme.treeColor);
-    drawCactus(ctx, 515, 955, 1.0, theme.treeColor);
-  } else {
-    const trees = [
-      { x: 40, y: 940, s: 1.0 }, { x: 118, y: 955, s: 0.72 },
-      { x: 185, y: 965, s: 0.56 }, { x: 465, y: 955, s: 0.82 },
-      { x: 540, y: 948, s: 0.68 }, { x: 608, y: 938, s: 0.95 },
-    ];
-    for (const tr of trees) drawPineTree(ctx, tr.x, tr.y, tr.s);
-  }
+  // Far misty mountain peaks (layer 1)
+  ctx.fillStyle = theme.mountainFar || '#08233d';
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  ctx.lineTo(0, 865);
+  ctx.lineTo(82, 795);
+  ctx.lineTo(174, 845);
+  ctx.lineTo(276, 770);
+  ctx.lineTo(382, 838);
+  ctx.lineTo(486, 758);
+  ctx.lineTo(575, 822);
+  ctx.lineTo(w, 800);
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fill();
 
+  // Subtle moonlight rim along far ridge
+  ctx.save();
+  ctx.strokeStyle = theme.treeRim || 'rgba(103, 232, 249, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 865);
+  ctx.lineTo(82, 795);
+  ctx.lineTo(174, 845);
+  ctx.lineTo(276, 770);
+  ctx.lineTo(382, 838);
+  ctx.lineTo(486, 758);
+  ctx.lineTo(575, 822);
+  ctx.lineTo(w, 800);
+  ctx.stroke();
+  ctx.restore();
+
+  // Midground valley ridge (layer 2)
+  ctx.fillStyle = theme.mountainMid || '#061a30';
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  ctx.lineTo(0, 905);
+  ctx.lineTo(118, 860);
+  ctx.lineTo(240, 912);
+  ctx.lineTo(390, 882);
+  ctx.lineTo(530, 848);
+  ctx.lineTo(w, 892);
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Layered night-forest pine trees with crisp moonlit edge highlights
+  const backTrees = [
+    { x: 18, y: 928, s: 0.72 }, { x: 74, y: 936, s: 0.90 }, { x: 146, y: 952, s: 0.68 },
+    { x: 222, y: 964, s: 0.56 }, { x: 422, y: 962, s: 0.58 }, { x: 492, y: 946, s: 0.86 },
+    { x: 562, y: 932, s: 0.98 }, { x: 622, y: 928, s: 0.74 },
+  ];
+  for (const tr of backTrees) drawPineTree(ctx, tr.x, tr.y, tr.s, theme.treeColor, theme.treeRim);
+
+  // Soft forest ground mist band for depth separation
+  const mistG = ctx.createLinearGradient(0, 910, 0, 1020);
+  mistG.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  mistG.addColorStop(0.55, theme.mistColor || 'rgba(103, 232, 249, 0.14)');
+  mistG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = mistG;
+  ctx.fillRect(0, 910, w, 110);
+
+  // Foreground rolling snow/dusk hills
   ctx.fillStyle = theme.hillBack;
   ctx.beginPath();
   ctx.moveTo(0, h);
-  ctx.lineTo(0, 978);
-  ctx.quadraticCurveTo(110, 932, 230, 972);
-  ctx.quadraticCurveTo(350, 1005, 470, 952);
-  ctx.quadraticCurveTo(565, 916, w, 962);
+  ctx.lineTo(0, 976);
+  ctx.quadraticCurveTo(118, 928, 240, 970);
+  ctx.quadraticCurveTo(360, 1002, 480, 948);
+  ctx.quadraticCurveTo(570, 916, w, 962);
   ctx.lineTo(w, h);
   ctx.closePath();
   ctx.fill();
@@ -202,58 +336,82 @@ export function drawBackground(ctx, w, h, theme, time, clouds) {
   ctx.fillStyle = theme.hillFront;
   ctx.beginPath();
   ctx.moveTo(0, h);
-  ctx.lineTo(0, 1005);
-  ctx.quadraticCurveTo(155, 970, 320, 1012);
-  ctx.quadraticCurveTo(490, 968, w, 1002);
+  ctx.lineTo(0, 1006);
+  ctx.quadraticCurveTo(155, 968, 320, 1008);
+  ctx.quadraticCurveTo(490, 968, w, 1004);
   ctx.lineTo(w, h);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = theme.iceTop;
-  ctx.fillRect(0, 1038, w, 24);
-  ctx.fillStyle = theme.iceBand;
-  ctx.fillRect(0, 1062, w, 34);
-  ctx.fillStyle = theme.iceDeep;
-  ctx.fillRect(0, 1096, w, 40);
+  // Foreground glossy pine framing silhouettes
+  drawPineTree(ctx, 38, 1018, 1.08, theme.treeColor, theme.treeRim);
+  drawPineTree(ctx, 606, 1014, 1.12, theme.treeColor, theme.treeRim);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.28)';
-  for (let x = 16; x < w; x += 64) {
+  // Crystal ice / metallic arcade ledge foreground
+  const ledgeTopG = ctx.createLinearGradient(0, 1036, 0, 1062);
+  ledgeTopG.addColorStop(0, theme.iceTop);
+  ledgeTopG.addColorStop(1, theme.iceBand);
+  ctx.fillStyle = ledgeTopG;
+  ctx.fillRect(0, 1036, w, 26);
+
+  const ledgeBotG = ctx.createLinearGradient(0, 1062, 0, h);
+  ledgeBotG.addColorStop(0, theme.iceBand);
+  ledgeBotG.addColorStop(0.5, theme.iceDeep);
+  ledgeBotG.addColorStop(1, '#020b16');
+  ctx.fillStyle = ledgeBotG;
+  ctx.fillRect(0, 1062, w, h - 1062);
+
+  // Glowing top horizon rim strip
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.fillRect(0, 1036, w, 2.5);
+
+  // Diagonal crystal facets across the foreground ledge
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  for (let x = 14; x < w; x += 62) {
     ctx.beginPath();
-    ctx.moveTo(x, 1038); ctx.lineTo(x + 28, 1038);
-    ctx.lineTo(x + 18, 1062); ctx.lineTo(x - 6, 1062);
+    ctx.moveTo(x, 1036); ctx.lineTo(x + 28, 1036);
+    ctx.lineTo(x + 14, 1062); ctx.lineTo(x - 10, 1062);
     ctx.closePath();
     ctx.fill();
   }
+
+  // Subtle dark edge vignette for crisp arcade depth & high figure-ground contrast
+  const vig = ctx.createRadialGradient(w / 2, h * 0.48, w * 0.28, w / 2, h * 0.48, h * 0.72);
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(1, 'rgba(2, 8, 20, 0.42)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
 }
 
-function drawPineTree(ctx, x, y, s) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.beginPath();
-  ctx.moveTo(0, -108); ctx.lineTo(-26, -68); ctx.lineTo(-12, -68);
-  ctx.lineTo(-36, -32); ctx.lineTo(-18, -32); ctx.lineTo(-46, 8);
-  ctx.lineTo(46, 8); ctx.lineTo(18, -32); ctx.lineTo(36, -32);
-  ctx.lineTo(12, -68); ctx.lineTo(26, -68);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawCactus(ctx, x, y, s, color) {
+function drawPineTree(ctx, x, y, s, color = '#030e1c', rimColor = null) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
   ctx.fillStyle = color;
-  roundRectPath(ctx, -9, -110, 18, 110, 9); ctx.fill();
-  roundRectPath(ctx, -30, -82, 22, 12, 6); ctx.fill();
-  roundRectPath(ctx, -30, -102, 12, 30, 6); ctx.fill();
-  roundRectPath(ctx, 8, -68, 22, 12, 6); ctx.fill();
-  roundRectPath(ctx, 18, -94, 12, 36, 6); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, -116); ctx.lineTo(-28, -70); ctx.lineTo(-13, -70);
+  ctx.lineTo(-38, -32); ctx.lineTo(-18, -32); ctx.lineTo(-48, 12);
+  ctx.lineTo(48, 12); ctx.lineTo(18, -32); ctx.lineTo(38, -32);
+  ctx.lineTo(13, -70); ctx.lineTo(28, -70);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle moonlit left-side edge highlight for depth
+  if (rimColor) {
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -115); ctx.lineTo(-26, -70);
+    ctx.moveTo(-13, -68); ctx.lineTo(-36, -32);
+    ctx.moveTo(-18, -30); ctx.lineTo(-45, 10);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-export function drawTrack(ctx, theme, slideProgress = 1, feverTier = 0, time = 0, reverseFlash = 0, pulseSurge = false) {
+export function drawTrack(ctx, theme, slideProgress = 1, feverTier = 0, time = 0, reverseFlash = 0, pulseSurge = false, missSurge = false) {
   const easeOut = 1 - Math.pow(1 - Math.min(1, slideProgress), 3);
   const offsetX = (1 - easeOut) * 260;
 
@@ -266,43 +424,67 @@ export function drawTrack(ctx, theme, slideProgress = 1, feverTier = 0, time = 0
   const h = TRACK.bottom - TRACK.top;
   const r = TRACK.cornerRadius;
 
+  // Deep grounded contact shadow
   ctx.save();
-  ctx.translate(0, 6);
+  ctx.translate(0, 7);
   roundRectPath(ctx, x, y, w, h, r);
-  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-  ctx.lineWidth = 17;
+  ctx.strokeStyle = 'rgba(0, 4, 12, 0.56)';
+  ctx.lineWidth = 22;
   ctx.stroke();
   ctx.restore();
 
-  if (feverTier >= 2 || reverseFlash > 0 || pulseSurge) {
-    ctx.save();
-    roundRectPath(ctx, x, y, w, h, r);
-    ctx.strokeStyle = reverseFlash > 0
-      ? `rgba(0, 245, 212, ${reverseFlash * 0.72})`
+  // Outer subtle ambient neon bloom around the track
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, r);
+  ctx.strokeStyle = reverseFlash > 0
+    ? `rgba(0, 245, 212, ${0.28 + reverseFlash * 0.54})`
+    : missSurge
+      ? `rgba(255, 65, 85, ${0.44 + Math.sin(time * 22) * 0.16})`
       : pulseSurge
-        ? `rgba(255, 165, 30, ${0.30 + Math.sin(time * 14) * 0.14})`
+        ? `rgba(255, 180, 40, ${0.32 + Math.sin(time * 14) * 0.12})`
         : feverTier === 3
-          ? `rgba(255, 110, 30, ${0.45 + Math.sin(time * 12) * 0.2})`
-          : 'rgba(255, 215, 60, 0.35)';
-    ctx.lineWidth = 26;
-    ctx.stroke();
-    ctx.restore();
-  }
+          ? `rgba(255, 110, 30, ${0.44 + Math.sin(time * 12) * 0.16})`
+          : feverTier === 2
+            ? 'rgba(255, 215, 60, 0.34)'
+            : (theme.trackGlow || 'rgba(56, 225, 255, 0.20)');
+  ctx.lineWidth = (feverTier >= 2 || reverseFlash > 0 || pulseSurge || missSurge) ? 30 : 22;
+  ctx.stroke();
+  ctx.restore();
 
+  // Brushed dark metallic outer casing
   roundRectPath(ctx, x, y, w, h, r);
   ctx.strokeStyle = theme.trackOuter;
-  ctx.lineWidth = 15;
+  ctx.lineWidth = 17;
   ctx.stroke();
 
+  // Inner metallic channel border
   roundRectPath(ctx, x, y, w, h, r);
-  ctx.strokeStyle = reverseFlash > 0.2 ? '#00f5d4' : (feverTier >= 3 ? '#ff9f1c' : theme.trackMid);
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = 13;
   ctx.stroke();
 
+  // Vibrant energy rail body
+  roundRectPath(ctx, x, y, w, h, r);
+  ctx.strokeStyle = reverseFlash > 0.2 ? '#00f5d4' : missSurge ? '#ff4d5a' : (feverTier >= 3 ? '#ff9f1c' : theme.trackMid);
+  ctx.lineWidth = 8.5;
+  ctx.stroke();
+
+  // Crisp glossy specular center filament
   roundRectPath(ctx, x, y, w, h, r);
   ctx.strokeStyle = theme.trackHighlight;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.6;
   ctx.stroke();
+
+  // Animated traveling light pulse along the track
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, r);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.lineWidth = 3.2;
+  ctx.setLineDash([42, 420]);
+  ctx.lineDashOffset = -time * 165;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
 
   ctx.restore();
 }
@@ -616,7 +798,10 @@ export function drawGun(ctx, gun, x, y, angleDeg, scale = 1, kick = 0, locked = 
   // Subtle physical recoil kickback along barrel axis
   ctx.translate(-kick * 11, 0);
 
-  const img = locked ? gunSilhouettes.get(gun.slug) : gunImages.get(gun.slug);
+  const baseImg = gunImages.get(gun.slug);
+  const img = locked
+    ? (gunSilhouettes.get(gun.slug) || bakeGunSilhouette(gun.slug, baseImg))
+    : baseImg;
   const m = gunMeta[gun.slug];
 
   if (img && (img instanceof HTMLCanvasElement ? img.width > 0 : img.complete && img.naturalWidth > 0)) {
@@ -645,18 +830,11 @@ export function drawGun(ctx, gun, x, y, angleDeg, scale = 1, kick = 0, locked = 
     return;
   }
 
-  // Fallback crisp vector silhouette while image loads
-  ctx.scale(scale * 1.15, scale * 1.15);
-  ctx.fillStyle = locked ? '#182430' : gun.accent;
-  ctx.strokeStyle = '#171b22';
-  ctx.lineWidth = 2.4;
-  roundRectPath(ctx, -20, -14, 68, 18, 4);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = locked ? '#182430' : gun.secondary;
+  // Subtle non-intrusive loading pulse instead of flashing a blocky placeholder gun
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-16, 4); ctx.lineTo(-34, 34); ctx.lineTo(-16, 36); ctx.lineTo(-2, 8); ctx.closePath();
-  ctx.fill();
+  ctx.arc(0, 0, 18 * scale, 0, Math.PI * 1.4);
   ctx.stroke();
   ctx.restore();
 }
@@ -666,39 +844,60 @@ export function drawBullet(ctx, b) {
   ctx.translate(b.x, b.y);
   ctx.rotate(b.angleRad);
 
-  const tailG = ctx.createLinearGradient(-76, 0, 14, 0);
-  tailG.addColorStop(0, 'rgba(255, 210, 90, 0)');
-  tailG.addColorStop(0.55, b.color);
-  tailG.addColorStop(1, '#fff5cc');
-  ctx.fillStyle = tailG;
+  // Outer translucent energy streak
+  const outerG = ctx.createLinearGradient(-92, 0, 18, 0);
+  outerG.addColorStop(0, 'rgba(255, 210, 90, 0)');
+  outerG.addColorStop(0.6, b.color);
+  outerG.addColorStop(1, 'rgba(255, 255, 255, 0.72)');
+  ctx.fillStyle = outerG;
   ctx.beginPath();
-  ctx.moveTo(-76, -4.5); ctx.lineTo(14, -7.5); ctx.lineTo(14, 7.5); ctx.lineTo(-76, 4.5);
+  ctx.moveTo(-92, -3.5); ctx.lineTo(18, -9.5); ctx.lineTo(18, 9.5); ctx.lineTo(-92, 3.5);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#ffd13b';
-  ctx.strokeStyle = '#332000';
+  // Sharp bright tracer core
+  const tailG = ctx.createLinearGradient(-64, 0, 16, 0);
+  tailG.addColorStop(0, 'rgba(255, 240, 170, 0)');
+  tailG.addColorStop(0.55, b.color);
+  tailG.addColorStop(1, '#ffffff');
+  ctx.fillStyle = tailG;
+  ctx.beginPath();
+  ctx.moveTo(-64, -2.5); ctx.lineTo(16, -5.5); ctx.lineTo(16, 5.5); ctx.lineTo(-64, 2.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Metallic gold slug tip
+  ctx.fillStyle = '#ffd645';
+  ctx.strokeStyle = '#331c00';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(-6, -7); ctx.lineTo(16, -7); ctx.quadraticCurveTo(34, 0, 16, 7); ctx.lineTo(-6, 7);
+  ctx.moveTo(-6, -6.5); ctx.lineTo(16, -6.5); ctx.quadraticCurveTo(35, 0, 16, 6.5); ctx.lineTo(-6, 6.5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.beginPath();
+  ctx.ellipse(11, -2.2, 8, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
 export function drawSunburstCard(ctx, w, h, time) {
   ctx.clearRect(0, 0, w, h);
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#50b6ff');
-  bg.addColorStop(1, '#a9e2ff');
+  // Deep dark-blue illuminated weapon vault stage
+  const bg = ctx.createRadialGradient(w / 2, h * 0.44, 14, w / 2, h * 0.48, Math.max(w, h) * 0.78);
+  bg.addColorStop(0, '#185b91');
+  bg.addColorStop(0.45, '#0b2d52');
+  bg.addColorStop(1, '#041224');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
+  // Subtle rotating volumetric spotlight rays
   ctx.save();
-  ctx.translate(w / 2, h / 2);
-  ctx.rotate(time * 0.25);
-  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  ctx.translate(w / 2, h / 2 - 4);
+  ctx.rotate(time * 0.14);
+  ctx.fillStyle = 'rgba(103, 232, 249, 0.08)';
   const rays = 14;
   for (let i = 0; i < rays; i++) {
     const a0 = (i / rays) * Math.PI * 2;
@@ -708,5 +907,35 @@ export function drawSunburstCard(ctx, w, h, time) {
     ctx.closePath();
     ctx.fill();
   }
+  ctx.restore();
+
+  // Subtle tactical concentric reticle ring
+  ctx.save();
+  ctx.translate(w / 2, h / 2 - 6);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.min(w, h) * 0.34, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.setLineDash([8, 10]);
+  ctx.rotate(-time * 0.12);
+  ctx.strokeStyle = 'rgba(255, 224, 96, 0.22)';
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.min(w, h) * 0.41, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Glowing floor ellipse shadow under weapon
+  ctx.save();
+  const ped = ctx.createRadialGradient(w / 2, h * 0.78, 8, w / 2, h * 0.78, 84);
+  ped.addColorStop(0, 'rgba(45, 212, 191, 0.32)');
+  ped.addColorStop(0.6, 'rgba(12, 58, 96, 0.12)');
+  ped.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = ped;
+  ctx.beginPath();
+  ctx.ellipse(w / 2, h * 0.78, 84, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }

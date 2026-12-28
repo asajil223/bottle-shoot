@@ -5,7 +5,7 @@ const STORAGE_KEY = 'bottle_shoot_save_v2';
 
 export function todayKey(now = Date.now()) {
   const d = new Date(now);
-  return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 export function createDefaultSave() {
@@ -13,6 +13,7 @@ export function createDefaultSave() {
     bestScore: 0,
     battleBest: 0,
     coins: 50,
+    pendingRunCoins: 0,
     selectedGun: 0,
     unlockedGuns: [0],
     soundEnabled: true,
@@ -67,13 +68,15 @@ export function loadSave(storage = typeof localStorage !== 'undefined' ? localSt
     const unlocked = Array.isArray(parsed.unlockedGuns)
       ? Array.from(new Set([0, ...parsed.unlockedGuns.filter((n) => Number.isInteger(n) && n >= 0 && n <= 11)])).sort((a, b) => a - b)
       : [0];
-
-    return {
+    const recoveredPending = Math.max(0, Number(parsed.pendingRunCoins) || 0);
+    const loadedCoins = Math.max(0, Number(parsed.coins) || 0) + recoveredPending;
+    const result = {
       ...def,
       ...parsed,
       bestScore: Math.max(0, Number(parsed.bestScore) || 0),
       battleBest: Math.max(0, Number(parsed.battleBest) || 0),
-      coins: Math.max(0, Number(parsed.coins) || 0),
+      coins: loadedCoins,
+      pendingRunCoins: 0,
       playerLevel: Math.max(1, Number(parsed.playerLevel) || 1),
       xp: Math.max(0, Number(parsed.xp) || 0),
       totalBottles: Math.max(0, Number(parsed.totalBottles) || 0),
@@ -104,6 +107,8 @@ export function loadSave(storage = typeof localStorage !== 'undefined' ? localSt
       adsWatchedToday: Math.max(0, Number(parsed.adsWatchedToday) || 0),
       lastAdWatchedAt: Math.max(0, Number(parsed.lastAdWatchedAt) || 0),
     };
+    if (recoveredPending > 0) persistSave(result, storage);
+    return result;
   } catch {
     return def;
   }

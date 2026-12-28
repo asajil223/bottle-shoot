@@ -19,6 +19,7 @@ import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   SPIN_PRIZES,
+  THEMES,
   TRACK_PERIMETER,
   WAVE_TEMPLATES,
   buildDailyMissions,
@@ -55,8 +56,10 @@ export class BottleShootEngine {
     this.themeId = 0;
     this.score = 0;
     this.runCoins = 0;
+    this.settledRunCoins = 0;
     this.pendingRunCoins = 0;
     this.runCoinsSettled = false;
+    this._gunMuzzleOffsetProvider = null;
     this.scorePower = 1; // Streak multiplier counter (1..10)
     this.shotsFired = 0;
     this.shotsHit = 0;
@@ -135,10 +138,14 @@ export class BottleShootEngine {
   get armoryGun() { return GUNS[this.armoryIndex] || GUNS[0]; }
   isGunUnlocked(index) { return this.save.unlockedGuns.includes(index); }
 
+  setGunMuzzleOffsetProvider(fn) {
+    this._gunMuzzleOffsetProvider = typeof fn === 'function' ? fn : null;
+  }
+
   get feverTier() {
-    if (this.scorePower >= 8) return 3; // 3x coins FEVER!
-    if (this.scorePower >= 5) return 2; // 2x coins ON FIRE!
-    if (this.scorePower >= 3) return 1; // 1x coins streak active
+    if (this.scorePower >= 8) return 3; // FEVER MAX streak active
+    if (this.scorePower >= 5) return 2; // ON FIRE streak active
+    if (this.scorePower >= 3) return 1; // Combo streak active
     return 0;
   }
 
@@ -147,24 +154,34 @@ export class BottleShootEngine {
     return this.save.lastDailyClaimDate !== todayKey(this.now());
   }
 
+  _isDailyStreakAlive() {
+    if (!this.save.lastDailyClaimDate || !this.save.dailyStreak) return false;
+    const today = todayKey(this.now());
+    const yesterday = todayKey(this.now() - 86_400_000);
+    return this.save.lastDailyClaimDate === today || this.save.lastDailyClaimDate === yesterday;
+  }
+
   getNextDailyDay() {
     if (!this.canClaimDaily()) return Math.max(1, this.save.dailyStreak || 1);
-    return (this.save.dailyStreak % 7) + 1;
+    const activeStreak = this._isDailyStreakAlive() ? (this.save.dailyStreak || 0) : 0;
+    return (activeStreak % 7) + 1;
   }
 
   claimDailyReward() {
     if (!this.canClaimDaily()) return { ok: false, reason: 'already_claimed' };
-    const nextDay = (this.save.dailyStreak % 7) + 1;
+    const nextDay = this.getNextDailyDay();
     const reward = DAILY_REWARDS[nextDay - 1] || DAILY_REWARDS[0];
     this.save.dailyStreak = nextDay;
     this.save.lastDailyClaimDate = todayKey(this.now());
     this.save.coins += reward.coins;
+    let bonusMsg = '';
     if (reward.bonusToken && this.save.tokens) {
       this.save.tokens[reward.bonusToken] = (this.save.tokens[reward.bonusToken] || 0) + 1;
+      bonusMsg = ` + 1 ${reward.bonusToken.toUpperCase()} Token`;
     }
     this.onEvent({ type: 'save' });
     this.onEvent({ type: 'sound', cue: 'stage-clear' });
-    this.onEvent({ type: 'toast', text: `Day ${nextDay} Reward: +${reward.coins} Coins!` });
+    this.onEvent({ type: 'toast', text: `Day ${nextDay} Reward: +${reward.coins} Coins${bonusMsg}!` });
     return { ok: true, day: nextDay, reward };
   }
 
@@ -499,7 +516,9 @@ export class BottleShootEngine {
     this.stage = 1;
     this.score = 0;
     this.runCoins = 0;
+    this.settledRunCoins = 0;
     this.pendingRunCoins = 0;
+    this.save.pendingRunCoins = 0;
     this.runCoinsSettled = false;
     this.scorePower = 1;
     this.shotsFired = 0;
@@ -523,7 +542,10 @@ export class BottleShootEngine {
     this.redFlash = 0;
     this.shakeTime = 0;
     this.hitStopTimer = 0;
-    this.themeId = Math.floor(this.rng() * 3) % 3;
+    if (THEMES.length > 1) {
+      const offset = 1 + Math.floor(this.rng() * (THEMES.length - 1));
+      this.themeId = (this.themeId + offset) % THEMES.length;
+    }
 
     this._loadStage(this.stage);
     this.screen = SCREENS.READY;
@@ -550,7 +572,7 @@ export class BottleShootEngine {
   _loadStage(stageNum) {
     const info = resolveStageWave(stageNum, this.rng);
     const tpl = WAVE_TEMPLATES[info.wave] || WAVE_TEMPLATES.enemy11;
-    if (info.themeShift) this.themeId = (this.themeId + 1) % 3;
+    if (info.themeShift) this.themeId = (this.themeId + 1) % THEMES.length;
 
     this.difficultyTier = info.tier;
     this.gunRotMult = info.gunRotMult;
@@ -588,18 +610,24 @@ export class BottleShootEngine {
     if (stageNum >= 10) this._unlockAchievement('stage_10');
 
     const rawDefs = tpl.targets.map((d) => ({ ...d }));
-    // Add extra red traps safely spaced in Endless Hell (stages 37+)
+    // Add extra red traps into the widest open gaps in Endless Hell (stages 37+)
     for (let i = 0; i < (info.extraRed || 0); i++) {
-      for (let cand = 0; cand < 12; cand++) {
-        const f = ((cand + 0.5) / 12 + i * 0.17) % 1;
-        const tooClose = rawDefs.some((d) => {
+      let bestF = -1;
+      let bestGap = -1;
+      for (let cand = 0; cand < 36; cand++) {
+        const f = ((cand + 0.5) / 36 + i * 0.031) % 1;
+        let minGap = 1;
+        for (const d of rawDefs) {
           const df = Math.abs(d.frac - f);
-          return Math.min(df, 1 - df) < 0.14;
-        });
-        if (!tooClose) {
-          rawDefs.push({ frac: f, type: 'red', opposite: i % 2 === 0, scale: 0.90 });
-          break;
+          minGap = Math.min(minGap, Math.min(df, 1 - df));
         }
+        if (minGap > bestGap) {
+          bestGap = minGap;
+          bestF = f;
+        }
+      }
+      if (bestF >= 0 && bestGap >= 0.09) {
+        rawDefs.push({ frac: bestF, type: 'red', opposite: i % 2 === 0, scale: 0.90 });
       }
     }
 
@@ -673,8 +701,8 @@ export class BottleShootEngine {
       this.stageBannerText = 'SHIELDED BOTTLES · 2 HITS!';
       this.stageBannerType = 'boss';
       this.stageBannerTimer = 1.8;
-    } else if (this.trackDir < 0 && stageNum === 5) {
-      this.stageBannerText = '⇄ REVERSE ORBIT!';
+    } else if (this.flipInterval > 0 && stageNum === 5) {
+      this.stageBannerText = '⇄ AUTO-FLIP ORBIT!';
       this.stageBannerType = 'warning';
       this.stageBannerTimer = 2.0;
     } else if (hasRed) {
@@ -726,15 +754,20 @@ export class BottleShootEngine {
     this.gunSpeedDeg = -kickMag * this.gunDir;
 
     const rad = (this.gunAngleDeg * Math.PI) / 180;
-    const muzzleX = GUN_CENTER.x + Math.cos(rad) * BULLET_CONFIG.muzzleOffset;
-    const muzzleY = GUN_CENTER.y + Math.sin(rad) * BULLET_CONFIG.muzzleOffset;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const mo = this._gunMuzzleOffsetProvider
+      ? this._gunMuzzleOffsetProvider(gun, 1.0)
+      : { x: BULLET_CONFIG.muzzleOffset, y: 0 };
+    const muzzleX = GUN_CENTER.x + cos * mo.x - sin * mo.y;
+    const muzzleY = GUN_CENTER.y + sin * mo.x + cos * mo.y;
 
     this.bullets.push({
       id: this.nextId++,
       x: muzzleX,
       y: muzzleY,
-      vx: Math.cos(rad) * BULLET_CONFIG.speed,
-      vy: Math.sin(rad) * BULLET_CONFIG.speed,
+      vx: cos * BULLET_CONFIG.speed,
+      vy: sin * BULLET_CONFIG.speed,
       angleRad: rad,
       color: gun.bulletColor,
       alive: true,
@@ -914,7 +947,7 @@ export class BottleShootEngine {
       const mag = Math.abs(this.gunSpeedDeg);
       const targetMag = Math.abs(baseSpeed);
       if (mag > targetMag) {
-        const decel = mag > 300 ? gun.decelStep1 : mag > 200 ? 5 : 1;
+        const decel = mag > 300 ? Math.max(gun.decelStep1, 28) : mag > 200 ? 16 : 10;
         const nextMag = Math.max(targetMag, mag - decel * tickScale);
         this.gunSpeedDeg = Math.sign(baseSpeed) * nextMag;
         if (nextMag <= targetMag) {
@@ -1080,11 +1113,11 @@ export class BottleShootEngine {
     const tierMult = this.difficultyTier ? this.difficultyTier.mult : 1;
     this._grantXp(Math.round(xpGain * tierMult));
 
-    // Exact combo coin escalation: 2x -> +5, 3x -> +10, 4x -> +20, 5x -> +40, 6x+ -> +80
+    // Exact combo coin escalation: 2x -> +5, 3x -> +10, 4x -> +20, 5x -> +40, 6x+ -> +50
     const combo = Math.max(0, this.scorePower - 1);
     let comboCoins = 0;
-    if (this.mode === 'classic' && combo >= 2) {
-      comboCoins = Math.min(80, 5 * Math.pow(2, combo - 2));
+    if (combo >= 2) {
+      comboCoins = Math.min(50, 5 * Math.pow(2, combo - 2));
       this._awardCoins(target, comboCoins);
       this.onEvent({ type: 'combo', combo, coins: comboCoins, x: target.x, y: target.y });
     }
@@ -1110,11 +1143,12 @@ export class BottleShootEngine {
   }
 
   _awardCoins(target, amount) {
-    if (this.mode !== 'classic') return;
-    this.runCoins += amount;
     this.pendingRunCoins += amount;
+    this.runCoins = this.settledRunCoins + this.pendingRunCoins;
+    this.save.pendingRunCoins = this.pendingRunCoins;
     this.runCoinsSettled = false;
     this.onEvent({ type: 'coin_earned', amount, streak: this.scorePower, x: target.x, y: target.y });
+    this.onEvent({ type: 'save' });
   }
 
   claimRunCoins({ doubled = false } = {}) {
@@ -1124,10 +1158,12 @@ export class BottleShootEngine {
     const base = this.pendingRunCoins;
     const amount = doubled ? base * 2 : base;
     this.save.coins += amount;
+    this.settledRunCoins += amount;
     this.pendingRunCoins = 0;
+    this.save.pendingRunCoins = 0;
+    this.runCoins = this.settledRunCoins;
     this.runCoinsSettled = true;
     if (doubled) {
-      this.runCoins = amount;
       this.onEvent({ type: 'sound', cue: 'stage-clear' });
       this.onEvent({ type: 'toast', text: `2X BONUS! +${amount} Coins Saved` });
     } else {

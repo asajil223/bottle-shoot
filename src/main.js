@@ -14,7 +14,7 @@ import {
 } from './data.js';
 import { BottleShootEngine, SCREENS } from './engine.js';
 import { GameRenderer } from './renderer.js';
-import { drawGun, drawSunburstCard, preloadGunAssets } from './sprites.js';
+import { drawGun, drawSunburstCard, getGunMuzzleOffset, preloadGunAssets } from './sprites.js';
 import { loadSave, persistSave } from './storage.js';
 
 const save = loadSave();
@@ -78,6 +78,7 @@ const el = {
   adCountdownNum: document.getElementById('ad-countdown-num'),
   adProgressFill: document.getElementById('ad-progress-fill'),
   btnAdClaim: document.getElementById('btn-ad-claim'),
+  btnAdCancel: document.getElementById('btn-ad-cancel'),
   hudOverlay: document.getElementById('hud-overlay'),
   hudScore: document.getElementById('hud-score'),
   hudStageBadge: document.getElementById('hud-stage-badge'),
@@ -123,8 +124,6 @@ const el = {
   armoryStats: document.getElementById('armory-stats'),
   armoryGunName: document.getElementById('armory-gun-name'),
   armoryIndexLabel: document.getElementById('armory-index-label'),
-  btnArmoryPlay: document.getElementById('btn-armory-play'),
-  btnArmoryHome: document.getElementById('btn-armory-home'),
   btnResume: document.getElementById('btn-resume'),
   btnPauseRestart: document.getElementById('btn-pause-restart'),
   btnPauseHome: document.getElementById('btn-pause-home'),
@@ -140,7 +139,6 @@ const el = {
   btnReviveLabel: document.getElementById('btn-revive-label'),
   btnReviveBadge: document.getElementById('btn-revive-badge'),
   btnRetry: document.getElementById('btn-retry'),
-  btnOverGuns: document.getElementById('btn-over-guns'),
   btnOverHome: document.getElementById('btn-over-home'),
 };
 
@@ -164,6 +162,8 @@ let lastSlowSec = 0;
 let saveDebounceTimer = null;
 let homeTransitionTimer = null;
 let isLeavingTitle = false;
+let pendingCoinStorePauseRestore = false;
+const isDevHost = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
 function scheduleSave() {
   clearTimeout(saveDebounceTimer);
@@ -173,11 +173,12 @@ function scheduleSave() {
   }, 150);
 }
 window.addEventListener('pagehide', () => {
+  save.pendingRunCoins = engine.pendingRunCoins || 0;
   if (saveDebounceTimer) {
     clearTimeout(saveDebounceTimer);
     saveDebounceTimer = null;
-    persistSave(save);
   }
+  persistSave(save);
 });
 
 function showToast(msg) {
@@ -235,8 +236,9 @@ const engine = new BottleShootEngine({
   },
 });
 
+engine.setGunMuzzleOffsetProvider(getGunMuzzleOffset);
 renderer = new GameRenderer(canvas, engine);
-preloadGunAssets();
+preloadGunAssets(save.selectedGun);
 
 window.__BOTTLE_SHOOT__ = {
   getState: () => ({
@@ -279,15 +281,17 @@ window.__BOTTLE_SHOOT__ = {
     tokens: { ...save.tokens },
     targets: engine.targets.map((t) => ({ type: t.type, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, alive: t.alive, dir: t.dir, ghost: t.ghost })),
   }),
-  jumpStage: (n) => {
+};
+if (isDevHost) {
+  window.__BOTTLE_SHOOT__.jumpStage = (n) => {
     engine.stage = Math.max(1, Number(n) || 1);
     engine._loadStage(engine.stage);
     engine.screen = SCREENS.PLAYING;
     syncScreens();
     syncHud(true);
     return window.__BOTTLE_SHOOT__.getState();
-  },
-};
+  };
+}
 
 function syncSoundIcons() {
   el.iconSoundOn.classList.toggle('hidden', !save.soundEnabled);
@@ -297,9 +301,7 @@ function syncSoundIcons() {
 function syncRunCoinPill(bump = false) {
   if (!el.runCoinPill || !el.runCoinCount) return;
   const s = engine.screen;
-  const inRun =
-    engine.mode === 'classic' &&
-    (s === SCREENS.READY || s === SCREENS.PLAYING || s === SCREENS.STAGE_CLEAR || s === SCREENS.PAUSED);
+  const inRun = s === SCREENS.READY || s === SCREENS.PLAYING || s === SCREENS.STAGE_CLEAR || s === SCREENS.PAUSED;
   el.runCoinPill.classList.toggle('hidden', !inRun);
   if (inRun) {
     el.runCoinCount.textContent = `+${engine.pendingRunCoins || 0}`;
@@ -314,8 +316,8 @@ function syncHeaderStats(skipCoins = false) {
   if (!skipCoins) el.coinCount.textContent = String(save.coins);
   el.lvlBadge.textContent = String(save.playerLevel);
   el.lvlRank.textContent = getRankTitle(save.playerLevel);
-  const pct = Math.min(100, Math.round((save.xp / xpForLevel(save.playerLevel)) * 100));
-  el.xpFill.style.width = `${pct}%`;
+  const ratio = Math.max(0, Math.min(1, save.xp / xpForLevel(save.playerLevel)));
+  el.xpFill.style.transform = `scaleX(${ratio})`;
 }
 
 function syncRewardDots() {
@@ -484,6 +486,13 @@ function closeDockedModals() {
   el.modalMissions.classList.add('hidden');
   el.modalInventory.classList.add('hidden');
   el.modalCoins.classList.add('hidden');
+  el.modalCoins.classList.remove('over-modal');
+  if (pendingCoinStorePauseRestore) {
+    pendingCoinStorePauseRestore = false;
+    if (engine.screen === SCREENS.PAUSED && el.modalAdPlayer.classList.contains('hidden')) {
+      engine.resume();
+    }
+  }
 }
 
 function hasAnyModalOpen() {
@@ -528,6 +537,7 @@ function syncScreens() {
   el.readyPrompt.classList.toggle('hidden', s !== SCREENS.READY);
   el.btnPause.classList.toggle('hidden', !(s === SCREENS.PLAYING || s === SCREENS.PAUSED));
   el.hudTimerBadge.classList.toggle('hidden', engine.mode !== 'battle');
+  sound.setMusicPaused(s === SCREENS.PAUSED || document.hidden);
 
   if (s === SCREENS.TITLE) {
     syncTitleBest();
@@ -569,19 +579,39 @@ function syncArmory() {
   }
 }
 
+let overScoreRaf = null;
+function animateOverScore(targetVal) {
+  if (overScoreRaf) cancelAnimationFrame(overScoreRaf);
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || targetVal <= 0) {
+    el.overScore.textContent = String(targetVal);
+    return;
+  }
+  const t0 = performance.now();
+  const dur = Math.min(580, 260 + targetVal * 18);
+  const tick = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.overScore.textContent = String(Math.round(targetVal * eased));
+    if (p < 1) overScoreRaf = requestAnimationFrame(tick);
+    else { el.overScore.textContent = String(targetVal); overScoreRaf = null; }
+  };
+  overScoreRaf = requestAnimationFrame(tick);
+}
+
 function syncGameOver() {
   const reasonMap = { red: 'You hit a red bottle!', timeout: 'Time is up!', ammo: 'Out of bullets!' };
   el.gameoverTitle.textContent = engine.gameOverReason === 'timeout' ? 'TIME UP!' : 'GAME OVER';
   el.gameoverReason.textContent = reasonMap[engine.gameOverReason] || 'Round complete';
-  el.overScore.textContent = String(engine.score);
+  animateOverScore(engine.score);
   el.overBest.textContent = String(engine.mode === 'battle' ? save.battleBest : save.bestScore);
   el.overStage.textContent = String(engine.stage);
-  el.overCoins.textContent = engine.mode === 'battle' ? '—' : `+${engine.runCoins}`;
+  el.overCoins.textContent = `+${engine.runCoins}`;
 
-  const canDouble = engine.mode === 'classic' && engine.pendingRunCoins > 0 && !engine.runCoinsSettled;
-  const alreadyDoubled = engine.mode === 'classic' && engine.runCoinsSettled && engine.runCoins > 0;
+  const canDouble = engine.pendingRunCoins > 0 && !engine.runCoinsSettled;
+  const alreadyDoubled = engine.runCoinsSettled && engine.runCoins > 0;
   if (el.btnDoubleCoins) {
-    el.btnDoubleCoins.classList.toggle('hidden', engine.mode !== 'classic');
+    el.btnDoubleCoins.classList.remove('hidden');
     el.btnDoubleCoins.classList.toggle('claimed', alreadyDoubled);
     el.btnDoubleCoins.classList.toggle('empty', !canDouble && !alreadyDoubled);
     el.btnDoubleCoins.disabled = !canDouble;
@@ -590,7 +620,7 @@ function syncGameOver() {
     } else if (alreadyDoubled) {
       el.btnDoubleCoinsLabel.textContent = `SAVED 2X · +${engine.runCoins}`;
     } else {
-      el.btnDoubleCoinsLabel.textContent = '2X COINS';
+      el.btnDoubleCoinsLabel.textContent = 'EARN COINS TO 2X';
     }
   }
 
@@ -619,9 +649,20 @@ function syncStageDots() {
   }
 }
 
+let scoreBumpTimer = null;
 function syncHud(force = false) {
   if (force || engine.score !== lastScoreVal) {
     el.hudScore.textContent = String(engine.score);
+    const pill = el.hudScore.parentElement;
+    if (pill && !force && lastScoreVal >= 0 && engine.score > lastScoreVal) {
+      pill.classList.remove('bump');
+      void pill.offsetWidth;
+      pill.classList.add('bump');
+      clearTimeout(scoreBumpTimer);
+      scoreBumpTimer = setTimeout(() => pill.classList.remove('bump'), 160);
+    } else if (pill && force) {
+      pill.classList.remove('bump');
+    }
     lastScoreVal = engine.score;
   }
   if (force || engine.stage !== lastStageVal) {
@@ -652,7 +693,7 @@ function syncHud(force = false) {
   if (hasStageTimer) {
     const pct = Math.round(Math.max(0, Math.min(100, (engine.stageTimer / engine.stageTimerMax) * 100)) * 2) / 2;
     if (force || pct !== lastStageTimerPct) {
-      el.stageTimerFill.style.width = `${pct}%`;
+      el.stageTimerFill.style.transform = `scaleX(${pct / 100})`;
       lastStageTimerPct = pct;
     }
     const sec = Math.ceil(engine.stageTimer);
@@ -669,8 +710,8 @@ function syncHud(force = false) {
 
   const tier = engine.feverTier;
   el.hudFeverBadge.classList.toggle('hidden', tier < 2);
-  if (tier === 2) el.hudFeverBadge.textContent = 'FIRE 2x';
-  if (tier === 3) el.hudFeverBadge.textContent = 'FEVER 3x!';
+  if (tier === 2) el.hudFeverBadge.textContent = 'ON FIRE!';
+  if (tier === 3) el.hudFeverBadge.textContent = 'FEVER MAX!';
 
   if (force || engine.maxAmmo !== lastAmmoMax || engine.ammo !== lastAmmoVal) {
     if (force || engine.maxAmmo !== lastAmmoMax) {
@@ -684,6 +725,7 @@ function syncHud(force = false) {
     }
     const pips = el.hudAmmoPill.children;
     for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('spent', i >= engine.ammo);
+    el.hudAmmoPill.classList.toggle('low', engine.ammo > 0 && engine.ammo <= 2);
     lastAmmoVal = engine.ammo;
   }
 
@@ -744,12 +786,34 @@ function drawWheel(angle) {
   const ctx = wheelCtx;
   const w = wheelCanvas.width;
   const cx = w / 2;
-  const r = cx - 8;
+  const outerR = cx - 4;
+  const r = cx - 18;
   const slice = (Math.PI * 2) / SPIN_PRIZES.length;
   ctx.clearRect(0, 0, w, w);
 
   ctx.save();
   ctx.translate(cx, cx);
+
+  // Outer metallic gold arcade bezel
+  const bezelG = ctx.createRadialGradient(0, -outerR * 0.3, r * 0.7, 0, 0, outerR);
+  bezelG.addColorStop(0, '#fff29c');
+  bezelG.addColorStop(0.55, '#f5b700');
+  bezelG.addColorStop(1, '#7a4300');
+  ctx.fillStyle = bezelG;
+  ctx.beginPath();
+  ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#1b1100';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Inner dark recessed ring
+  ctx.fillStyle = '#061529';
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
   ctx.rotate(angle);
   SPIN_PRIZES.forEach((p, i) => {
     const a0 = -Math.PI / 2 + i * slice;
@@ -760,27 +824,62 @@ function drawWheel(angle) {
     ctx.closePath();
     ctx.fillStyle = p.color;
     ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 3;
+
+    // Subtle radial glossy sheen per wedge
+    const wg = ctx.createRadialGradient(0, 0, 18, 0, 0, r);
+    wg.addColorStop(0, 'rgba(0, 0, 0, 0.25)');
+    wg.addColorStop(0.55, 'rgba(255, 255, 255, 0.14)');
+    wg.addColorStop(1, 'rgba(0, 0, 0, 0.16)');
+    ctx.fillStyle = wg;
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(6, 21, 41, 0.75)';
+    ctx.lineWidth = 2.6;
     ctx.stroke();
 
     ctx.save();
     ctx.rotate(a0 + slice / 2);
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff';
+    const label = p.label.replace('\n', ' ');
     ctx.font = '900 10.5px "Rubik", sans-serif';
-    ctx.fillText(p.label.replace('\n', ' '), r - 11, 0);
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = 'rgba(6, 18, 36, 0.85)';
+    ctx.strokeText(label, r - 11, 0);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(label, r - 11, 0);
     ctx.restore();
   });
 
+  // Glowing perimeter peg lights around rim
+  for (let i = 0; i < SPIN_PRIZES.length * 2; i++) {
+    const a = -Math.PI / 2 + (i * slice) / 2;
+    const px = Math.cos(a) * (r + 9);
+    const py = Math.sin(a) * (r + 9);
+    ctx.fillStyle = i % 2 === 0 ? '#fff6bd' : '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Metallic jeweled center hub cap
+  const hubG = ctx.createRadialGradient(-6, -6, 3, 0, 0, 24);
+  hubG.addColorStop(0, '#38bdf8');
+  hubG.addColorStop(0.55, '#0b365e');
+  hubG.addColorStop(1, '#041224');
+  ctx.fillStyle = hubG;
   ctx.beginPath();
-  ctx.arc(0, 0, 22, 0, Math.PI * 2);
-  ctx.fillStyle = '#1b242c';
+  ctx.arc(0, 0, 23, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#ffd93b';
+  ctx.strokeStyle = '#ffe047';
   ctx.lineWidth = 4;
   ctx.stroke();
+
+  ctx.fillStyle = '#ffe047';
+  ctx.beginPath();
+  ctx.arc(0, 0, 6, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -800,15 +899,15 @@ function renderMissionsInto(containerEl) {
   const list = engine.getMissionList();
   containerEl.innerHTML = '';
   for (const m of list) {
-    const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+    const ratio = Math.max(0, Math.min(1, m.progress / m.target));
     const row = document.createElement('div');
-    row.className = 'mission-row';
+    row.className = `mission-row${m.completed && !m.claimed ? ' ready' : ''}${m.claimed ? ' done' : ''}`;
     const btnText = m.claimed ? 'DONE' : m.completed ? `CLAIM +${m.reward}` : `${m.progress}/${m.target}`;
     const btnCls = m.claimed ? 'mission-claim-btn done' : m.completed ? 'mission-claim-btn ready' : 'mission-claim-btn';
     row.innerHTML = `
       <div class="mission-info">
-        <span class="mission-title">${m.label} (+${m.reward})</span>
-        <div class="mission-bar"><div class="mission-fill" style="width:${pct}%"></div></div>
+        <span class="mission-title">${m.label} <span class="mission-reward">(+${m.reward})</span></span>
+        <div class="mission-bar"><div class="mission-fill" style="transform:scaleX(${ratio})"></div></div>
       </div>
       <button class="${btnCls}" type="button" data-mission="${m.id}">${btnText}</button>
     `;
@@ -843,7 +942,7 @@ function renderInventoryModal() {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = `inv-gun-tile${active ? ' active' : ''}${owned ? '' : ' locked'}`;
-    tile.innerHTML = `<img src="assets/guns/${g.slug}.png" alt="${g.name}" loading="lazy" /><span>${g.name}</span>`;
+    tile.innerHTML = `<img src="assets/guns/${g.slug}.png" alt="${g.name}" decoding="async" /><span>${g.name}</span>`;
     if (owned) {
       tile.addEventListener('click', () => {
         engine.gunIndex = g.id;
@@ -863,6 +962,18 @@ function renderInventoryModal() {
 let adCountdownInterval = null;
 let pendingAdRewardFn = null;
 let pendingAdPauseRestore = false;
+
+function cancelRewardedAd() {
+  clearInterval(adCountdownInterval);
+  adCountdownInterval = null;
+  pendingAdRewardFn = null;
+  el.modalAdPlayer.classList.add('hidden');
+  const shouldResume = pendingAdPauseRestore;
+  pendingAdPauseRestore = false;
+  if (shouldResume && engine.screen === SCREENS.PAUSED && el.modalCoins.classList.contains('hidden')) {
+    engine.resume();
+  }
+}
 
 function playRewardedAd({
   title = 'Rewarded Video Playing',
@@ -902,14 +1013,14 @@ function playRewardedAd({
   el.btnAdClaim.textContent = claimLabel;
   el.btnAdClaim.classList.add('hidden');
   el.adCountdownNum.textContent = String(left);
-  el.adProgressFill.style.width = '0%';
+  el.adProgressFill.style.transform = 'scaleX(0)';
   el.modalAdPlayer.classList.remove('hidden');
   clearInterval(adCountdownInterval);
   const startMs = performance.now();
   adCountdownInterval = window.setInterval(() => {
     const elapsed = (performance.now() - startMs) / 1000;
-    const pct = Math.min(100, (elapsed / dur) * 100);
-    el.adProgressFill.style.width = `${pct}%`;
+    const ratio = Math.min(1, elapsed / dur);
+    el.adProgressFill.style.transform = `scaleX(${ratio})`;
     left = Math.max(0, Math.ceil(dur - elapsed));
     el.adCountdownNum.textContent = String(left);
     if (elapsed >= dur) {
@@ -945,17 +1056,30 @@ function renderCoinStore() {
 
   el.coinPacksGrid.innerHTML = '';
   COIN_PACKS.forEach((pk) => {
-    const card = document.createElement('div');
+    const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'coin-pack-card';
     card.innerHTML = `<span class="coin-pack-badge">${pk.badge}</span>${coinStackSvg(pk.tier + 1)}<span class="coin-pack-amt tabular">${pk.coins.toLocaleString()}</span><span class="coin-pack-name">${pk.name}</span>`;
+    card.addEventListener('click', () => {
+      sound.play('touch-new');
+      showToast('Bundles coming soon — watch an ad for +150 free coins!');
+    });
     el.coinPacksGrid.appendChild(card);
   });
 }
 
 function openCoinStore() {
+  if (!el.modalAdPlayer.classList.contains('hidden')) return;
   sound.unlock();
   sound.play('touch-new');
+  const alreadyOverModal = engine.screen === SCREENS.PAUSED || engine.screen === SCREENS.GAMEOVER;
+  const shouldAutoPause = engine.screen === SCREENS.PLAYING;
   closeDockedModals();
+  if (shouldAutoPause) {
+    engine.pause();
+    pendingCoinStorePauseRestore = true;
+  }
+  el.modalCoins.classList.toggle('over-modal', shouldAutoPause || alreadyOverModal);
   renderCoinStore();
   el.modalCoins.classList.remove('hidden');
   syncNavState();
@@ -972,6 +1096,7 @@ function startAdPreview() {
     title: 'Coin Store Reward Ad',
     note: 'Real native AdMob SDK runs 30–40s ads when wrapped for Android/iOS.',
     claimLabel: `CLAIM +${st.rewardCoins} COINS`,
+    pauseGame: true,
     onReward: () => {
       const before = save.coins;
       const res = engine.claimAdReward();
@@ -1029,18 +1154,23 @@ function runWheelSpin(viaAd = false) {
     const ease = 1 - Math.pow(1 - p, 3);
     wheelAngle = startAngle + (endAngle - startAngle) * ease;
     drawWheel(wheelAngle);
+    const modalVisible = !el.modalSpin.classList.contains('hidden');
     const curSlice = Math.floor((wheelAngle / slice) % SPIN_PRIZES.length);
-    if (curSlice !== lastSlice) { lastSlice = curSlice; sound.play('wheel-tick'); }
+    if (modalVisible && curSlice !== lastSlice) { lastSlice = curSlice; sound.play('wheel-tick'); }
     if (p < 1) requestAnimationFrame(animate);
     else {
       wheelSpinning = false;
-      sound.play('stage-clear');
-      showToast(`Won ${res.prize.label.replace('\n', ' ')}!`);
-      if (res.prize.type === 'coins') {
-        spawnFlyingCoins(el.btnSpinGo, res.prize.value, save.coins - res.prize.value);
+      if (modalVisible) {
+        sound.play('stage-clear');
+        showToast(`Won ${res.prize.label.replace('\n', ' ')}!`);
+        if (res.prize.type === 'coins') {
+          spawnFlyingCoins(el.btnSpinGo, res.prize.value, save.coins - res.prize.value);
+        }
+      } else {
+        showToast(`Wheel Prize: ${res.prize.label.replace('\n', ' ')}`);
       }
       syncSpinButton();
-      syncHeaderStats(res.prize.type === 'coins');
+      syncHeaderStats(modalVisible && res.prize.type === 'coins');
       syncRewardDots();
     }
   };
@@ -1048,7 +1178,6 @@ function runWheelSpin(viaAd = false) {
 }
 
 if (el.btnNavHome) el.btnNavHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
-if (el.btnArmoryPlay) el.btnArmoryPlay.addEventListener('click', () => unlockAndPlay(engine.mode));
 function settlePendingCoinsIfNeeded(sourceEl = null) {
   if (engine.pendingRunCoins > 0 && !engine.runCoinsSettled) {
     const before = save.coins;
@@ -1090,13 +1219,6 @@ if (el.btnDoubleCoins) {
     });
   });
 }
-el.screenGameover.addEventListener('click', (e) => {
-  if (engine.screen !== SCREENS.GAMEOVER) return;
-  if (e.target.closest('button')) return;
-  if (!el.modalAdPlayer.classList.contains('hidden')) return;
-  settlePendingCoinsIfNeeded(el.overCoins);
-  unlockAndPlay(engine.mode);
-});
 el.btnRevive.addEventListener('click', () => {
   sound.unlock();
   const st = engine.getReviveStatus();
@@ -1121,8 +1243,6 @@ el.modeClassic.addEventListener('click', () => { sound.unlock(); sound.play('tou
 el.modeBattle.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); engine.selectMode('battle'); syncTitleBest(); });
 
 el.btnGuns.addEventListener('click', () => { sound.unlock(); closeDockedModals(); engine.openArmory(); });
-if (el.btnOverGuns) el.btnOverGuns.addEventListener('click', (e) => { e.stopPropagation(); sound.unlock(); settlePendingCoinsIfNeeded(el.overCoins); closeDockedModals(); engine.openArmory(); });
-if (el.btnArmoryHome) el.btnArmoryHome.addEventListener('click', () => { sound.play('touch-new'); closeDockedModals(); engine.openTitle(); });
 el.btnPauseHome.addEventListener('click', () => { sound.play('touch-new'); settlePendingCoinsIfNeeded(); closeDockedModals(); engine.openTitle(); });
 el.btnOverHome.addEventListener('click', (e) => { e.stopPropagation(); sound.play('touch-new'); settlePendingCoinsIfNeeded(el.overCoins); closeDockedModals(); engine.openTitle(); });
 
@@ -1209,9 +1329,15 @@ el.btnAdClaim.addEventListener('click', () => {
   pendingAdRewardFn = null;
   const shouldResume = pendingAdPauseRestore;
   pendingAdPauseRestore = false;
-  if (shouldResume && engine.screen === SCREENS.PAUSED) engine.resume();
+  if (shouldResume && engine.screen === SCREENS.PAUSED && el.modalCoins.classList.contains('hidden')) engine.resume();
   if (typeof cb === 'function') cb();
 });
+if (el.btnAdCancel) {
+  el.btnAdCancel.addEventListener('click', () => {
+    sound.play('touch-new');
+    cancelRewardedAd();
+  });
+}
 
 el.btnOpenDaily.addEventListener('click', () => { sound.unlock(); sound.play('touch-new'); closeDockedModals(); renderDailyModal(); el.modalDaily.classList.remove('hidden'); syncNavState(); });
 el.btnClaimDaily.addEventListener('click', () => {
@@ -1246,8 +1372,18 @@ el.btnOpenMissions.addEventListener('click', () => { sound.unlock(); sound.play(
 document.querySelectorAll('[data-close-modal]').forEach((btn) => {
   btn.addEventListener('click', () => {
     sound.play('touch-new');
-    document.getElementById(btn.dataset.closeModal).classList.add('hidden');
+    closeDockedModals();
     syncNavState();
+  });
+});
+
+[el.modalDaily, el.modalSpin, el.modalMissions, el.modalInventory, el.modalCoins].forEach((modal) => {
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      sound.play('touch-new');
+      closeDockedModals();
+      syncNavState();
+    }
   });
 });
 
@@ -1266,25 +1402,124 @@ el.btnSound.addEventListener('click', () => {
   if (save.soundEnabled) sound.play('touch-new');
 });
 
+const TAP_MAX_DURATION_MS = 260;
+const TAP_MAX_MOVE_PX = 14;
+const MULTI_TOUCH_COOLDOWN_MS = 280;
+const activePointers = new Set();
+let pendingTap = null;
+let gestureTainted = false;
+let touchBlockedUntil = 0;
+
+function taintTouchGesture() {
+  gestureTainted = true;
+  pendingTap = null;
+  touchBlockedUntil = Math.max(touchBlockedUntil, performance.now() + MULTI_TOUCH_COOLDOWN_MS);
+}
+
+function isInteractiveUiTarget(target) {
+  return Boolean(
+    target &&
+    typeof target.closest === 'function' &&
+    target.closest('button, a, input, select, textarea, .top-bar, .bottom-nav, .mode-switch, .reward-hub, .modal-card, .modal-backdrop, .overlay-card'),
+  );
+}
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+el.gameShell.addEventListener('contextmenu', (e) => {
+  if (!isInteractiveUiTarget(e.target)) e.preventDefault();
+});
+
+window.addEventListener('touchstart', (e) => {
+  if (e.touches && e.touches.length > 1) taintTouchGesture();
+}, { passive: true });
+
+window.addEventListener('touchmove', (e) => {
+  if (e.touches && e.touches.length > 1) taintTouchGesture();
+}, { passive: true });
+
+window.addEventListener('touchcancel', () => {
+  taintTouchGesture();
+}, { passive: true });
+
+window.addEventListener('touchend', (e) => {
+  if ((!e.touches || e.touches.length === 0) && activePointers.size === 0) {
+    gestureTainted = false;
+  }
+}, { passive: true });
+
 el.gameShell.addEventListener('pointerdown', (e) => {
-  if (isLeavingTitle) return;
-  if (engine.screen === SCREENS.TITLE && !hasAnyModalOpen()) {
-    if (e.target.closest('button, .top-bar, .bottom-nav, .mode-switch, .reward-hub')) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+  activePointers.add(e.pointerId);
+  if (activePointers.size > 1 || e.isPrimary === false || performance.now() < touchBlockedUntil) {
+    taintTouchGesture();
+    return;
+  }
+
+  if (isInteractiveUiTarget(e.target)) return;
+  if (hasAnyModalOpen() || isLeavingTitle) return;
+
+  const isCanvasTarget = e.target === canvas;
+  const onTitleBg = engine.screen === SCREENS.TITLE;
+  const onReadyCanvas = isCanvasTarget && engine.screen === SCREENS.READY;
+  const onPlayingCanvas = isCanvasTarget && engine.screen === SCREENS.PLAYING;
+
+  if (onTitleBg || onReadyCanvas) {
+    e.preventDefault();
+    pendingTap = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      t: performance.now(),
+      screen: engine.screen,
+      source: onTitleBg ? 'title' : 'ready',
+    };
+    return;
+  }
+
+  if (onPlayingCanvas) {
     e.preventDefault();
     sound.unlock();
-    unlockAndPlay(engine.mode);
+    if (!gestureTainted) engine.triggerAction();
   }
 });
 
-canvas.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  sound.unlock();
-  if (isLeavingTitle) return;
-  if (engine.screen === SCREENS.TITLE && !hasAnyModalOpen()) {
-    unlockAndPlay(engine.mode);
+window.addEventListener('pointermove', (e) => {
+  if (!pendingTap || e.pointerId !== pendingTap.id) return;
+  const dist = Math.hypot(e.clientX - pendingTap.x, e.clientY - pendingTap.y);
+  if (dist > TAP_MAX_MOVE_PX) pendingTap = null;
+});
+
+window.addEventListener('pointerup', (e) => {
+  const tap = pendingTap;
+  activePointers.delete(e.pointerId);
+
+  if (activePointers.size > 0) {
+    taintTouchGesture();
     return;
   }
-  engine.triggerAction();
+
+  const blocked = gestureTainted || performance.now() < touchBlockedUntil;
+  gestureTainted = false;
+
+  if (!tap || tap.id !== e.pointerId) return;
+  pendingTap = null;
+
+  if (blocked || isLeavingTitle || hasAnyModalOpen()) return;
+  const dur = performance.now() - tap.t;
+  const dist = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
+  if (dur > TAP_MAX_DURATION_MS || dist > TAP_MAX_MOVE_PX) return;
+  if (engine.screen !== tap.screen) return;
+
+  sound.unlock();
+  if (tap.source === 'title') unlockAndPlay(engine.mode);
+  else if (tap.source === 'ready') engine.triggerAction();
+});
+
+window.addEventListener('pointercancel', (e) => {
+  activePointers.delete(e.pointerId);
+  taintTouchGesture();
+  if (activePointers.size === 0) gestureTainted = false;
 });
 
 window.addEventListener('keydown', (e) => {
@@ -1309,20 +1544,27 @@ window.addEventListener('keydown', (e) => {
       unlockAndPlay(engine.mode);
     } else if (engine.screen === SCREENS.GAMEOVER) {
       e.preventDefault();
-      if (el.btnRevive && !el.btnRevive.classList.contains('hidden')) {
-        el.btnRevive.click();
-      } else {
-        settlePendingCoinsIfNeeded(el.overCoins);
-        unlockAndPlay(engine.mode);
-      }
+      settlePendingCoinsIfNeeded(el.overCoins);
+      unlockAndPlay(engine.mode);
     } else if (engine.screen === SCREENS.GUNS && e.code === 'Enter') {
       e.preventDefault();
       handleArmoryPrimaryAction();
     }
-  } else if (e.code === 'ArrowLeft' && engine.screen === SCREENS.GUNS) engine.stepArmory(-1);
-  else if (e.code === 'ArrowRight' && engine.screen === SCREENS.GUNS) engine.stepArmory(1);
+  } else if (e.code === 'ArrowLeft' && engine.screen === SCREENS.GUNS && !hasAnyModalOpen()) engine.stepArmory(-1);
+  else if (e.code === 'ArrowRight' && engine.screen === SCREENS.GUNS && !hasAnyModalOpen()) engine.stepArmory(1);
   else if (e.code === 'Escape' || e.code === 'KeyP') {
-    if (hasAnyModalOpen()) return;
+    if (!el.modalAdPlayer.classList.contains('hidden')) {
+      if (e.code === 'Escape') cancelRewardedAd();
+      return;
+    }
+    if (hasAnyModalOpen()) {
+      if (e.code === 'Escape') {
+        sound.play('touch-new');
+        closeDockedModals();
+        syncNavState();
+      }
+      return;
+    }
     if (engine.screen === SCREENS.PLAYING) engine.pause();
     else if (engine.screen === SCREENS.PAUSED) engine.resume();
   } else if (e.code === 'KeyM') el.btnSound.click();
@@ -1331,6 +1573,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('resize', () => renderer.resize());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && engine.screen === SCREENS.PLAYING) engine.pause();
+  sound.setMusicPaused(document.hidden || engine.screen === SCREENS.PAUSED);
 });
 
 // ---------- Initial Sync & rAF Loop ----------
